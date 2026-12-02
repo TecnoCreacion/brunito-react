@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { useNotebookMutations } from "../hooks/useNotebookMutations"; // 🚀 ARQUITECTURA: Hook Orquestador (Capa 3)[cite: 7]
-import { useNoteMutations } from "../hooks/useNoteMutations";
+import { useNotebooks } from "../hooks/useNotebooks"; // 🚀 ARQUITECTURA: Hook Orquestador (Capa 3)[cite: 7]
+import { useNotes } from "../hooks/useNotes";
 import { NotebookBoard } from "../components/NotebookBoard";
 import { NotebookDetailModal } from "../components/NotebookDetailModal";
 import { TrashedNotebooksCarousel } from "../components/TrashedNotebooksCarousel";
@@ -24,10 +24,13 @@ export const NotebooksPage = () => {
     const [isTrashOpen, setIsTrashOpen] = useState(false);
 
     // 🚀 ARQUITECTURA: Único punto de contacto con el dominio Notebooks (Capa 3)[cite: 7]
-    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, isCreating, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebookMutations({ userId, filters: { with: "user", where: { user_id: userId } }, enableTrashed: isTrashOpen });
+    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, isCreating, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebooks({
+        userId,
+        enableTrashed: isTrashOpen,
+    });
 
     // Acciones del subdominio de Notas
-    const { updateNote, deleteNote } = useNoteMutations();
+    const { updateNote, deleteNote } = useNotes();
 
     const handleQuickCreate = async () => {
         try {

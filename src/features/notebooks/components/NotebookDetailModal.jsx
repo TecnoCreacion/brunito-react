@@ -2,8 +2,8 @@ import { useState } from "react";
 import { IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
 import { useNotebookQuery } from "../queries/useNotebooksQuery";
 // 🚀 ARQUITECTURA: Consumimos la capa 3 (Hooks orquestadores) en lugar de mutaciones sueltas
-import { useNotebookMutations } from "../hooks/useNotebookMutations";
-import { useNoteMutations } from "../hooks/useNoteMutations";
+import { useNotebooks } from "../hooks/useNotebooks";
+import { useNotes } from "../hooks/useNotes";
 import { NoteListItem } from "./NoteListItem"; // 🚀 COMPOSICIÓN: Reutilizamos el componente corporativo
 
 export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
@@ -21,8 +21,8 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
     const notes = notebookDetail?.notes || []; // 🛡️ Protección defensiva
 
     // 🚀 Obtenemos acciones limpias desde los Hooks de Feature
-    const { updateNotebook, isUpdating } = useNotebookMutations();
-    const { createNote, isCreatingNote, updateNote, deleteNote } = useNoteMutations();
+    const { updateNotebook, isUpdating } = useNotebooks();
+    const { createNote, isCreatingNote, updateNote, deleteNote } = useNotes();
 
     if (!isOpen || !notebook) return null;
 

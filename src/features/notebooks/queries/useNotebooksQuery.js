@@ -21,17 +21,21 @@ export const useNotebookQuery = (notebookId) => {
     });
 };
 
-export const useNotebooksQuery = (filters = {}) => {
+export const useNotebooksQuery = ({ userId, filters = {} } = {}) => {
+    const mergedFilters = {
+        with: "user",
+        ...(userId ? { where: { user_id: userId } } : {}),
+        ...filters,
+    };
+
     return useQuery({
         // 🚀 1: Usamos 'list(filters)' para que la clave reaccione a los cambios
-        queryKey: notebooksKeys.list(filters),
+        queryKey: notebooksKeys.list({ userId, ...mergedFilters }),
 
         // 🚀 2: Garantizamos el pase de los filtros al servicio
-        queryFn: ({ queryKey }) => {
-            const [, , queryFilters] = queryKey;
+        queryFn: () => notebooksService.getAll(mergedFilters),
 
-            return notebooksService.getAll(queryFilters);
-        },
+        enabled: Boolean(userId),
 
         // 🚀 3: Expresión limpia de staleTime (5 minutos de caché fresco)
         staleTime: 1000 * 60 * 5,

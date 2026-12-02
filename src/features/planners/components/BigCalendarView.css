@@ -332,6 +332,20 @@
     overflow: visible !important;
 }
 
+/* Cabecera de días de la semana (Lun - Dom) */
+.planner-calendar-container .rbc-month-view .rbc-month-header {
+    display: flex !important;
+    width: 100% !important;
+}
+
+.planner-calendar-container .rbc-month-view .rbc-month-header .rbc-header {
+    flex: 0 0 calc(100% / 7) !important;
+    width: calc(100% / 7) !important;
+    max-width: calc(100% / 7) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+}
+
 /* Devuelve la fila de celdas diarias al flujo normal para que empuje la altura de la semana */
 .planner-calendar-container .rbc-month-view .rbc-row-bg {
     position: relative !important;
@@ -346,8 +360,11 @@
 
 /* Convierte cada celda de día en una columna vertical independiente */
 .planner-calendar-container .rbc-month-view .rbc-day-bg {
-    flex: 1 1 0% !important;
-    min-width: 0;
+    flex: 0 0 calc(100% / 7) !important;
+    width: calc(100% / 7) !important;
+    max-width: calc(100% / 7) !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
     display: flex !important;
     flex-direction: column !important;
     height: auto !important;
@@ -359,6 +376,18 @@
 /* Mantiene el espacio para la pestaña de número de semana en Lunes */
 .planner-calendar-container .rbc-month-view .rbc-month-row .rbc-day-bg:first-child {
     padding-left: calc(var(--planner-week-tab-width) + 4px) !important;
+}
+
+/* Asegura que las tarjetas y textos truncados respeten el ancho de su celda */
+.planner-calendar-container .rbc-month-view .rbc-day-bg > div {
+    min-width: 0 !important;
+    max-width: 100% !important;
+}
+
+.planner-calendar-container .rbc-month-view .rbc-event.planner-event-item {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
 }
 
 /* Eleva la celda diaria cuando tiene un menú desplegable abierto para que no lo tape el día de al lado */

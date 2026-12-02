@@ -220,8 +220,8 @@ export const PlannerPage = () => {
     );
 
     return (
-        <>
-            <div className="row w-100">
+        <div className="container-fluid">
+            <div className="row g-3">
                 {!isMobile && <div className="col-lg-2 col-md-3">{sidebarContent}</div>}
 
                 <div className={isMobile ? "col-12" : "col-lg-10 col-md-9"}>
@@ -261,6 +261,6 @@ export const PlannerPage = () => {
             <PlannerTagFormModal isOpen={isTagModalOpen} initialData={editingTag} onClose={handleCloseTagModal} />
 
             {isMobile && !isModalOpen && <FAB onClick={handleFabClick} ariaLabel="Agregar nuevo evento" />}
-        </>
+        </div>
     );
 };
