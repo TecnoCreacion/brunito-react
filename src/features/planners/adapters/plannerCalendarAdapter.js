@@ -44,6 +44,7 @@ export const plannerCalendarAdapter = (rawResponse) => {
     return {
         id: rawPlanner.id,
         title: rawPlanner.title || "",
+        description: rawPlanner.description || "",
 
         start: parseLaravelDate(rawPlanner.start_date),
         end: rawPlanner.end_date ? parseLaravelDate(rawPlanner.end_date) : parseLaravelDate(rawPlanner.start_date),

@@ -73,7 +73,7 @@ export const usePlannerForm = ({ initialData, selectedDate, userId, onClose }) =
     const [errors, setErrors] = useState({});
 
     // 1. Obtenemos las etiquetas persistidas del usuario desde TanStack Query
-    const { data: userSavedTags = [] } = usePlannerTagsQuery();
+    const { data: userSavedTags = [] } = usePlannerTagsQuery(userId);
 
     const { mutateAsync: createPlanner, isPending: isCreating } = useCreatePlannerMutation();
     const { mutateAsync: updatePlanner, isPending: isUpdating } = useUpdatePlannerMutation();

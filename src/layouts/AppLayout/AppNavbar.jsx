@@ -1,49 +1,78 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Avatar } from "@/shared/components/Avatar/Avatar";
+import { APP_MENU } from "@/config/menu";
 
 export const AppNavbar = () => {
     const { user, logout } = useAuth();
     const location = useLocation();
+    const menuCollapseRef = useRef(null);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
     const displayName = user?.name || "Usuario";
 
-    const isActive = (path) => (location.pathname.startsWith(path) ? "active" : "");
+    const isPathActive = (path) => location.pathname === path || location.pathname.startsWith(`${path}/`);
+
+    const isGroupActive = (children = []) => children.some((child) => isPathActive(child.to));
+
+    const closeAllMenus = () => {
+        setIsMobileMenuOpen(false);
+
+        if (menuCollapseRef.current) {
+            menuCollapseRef.current.classList.remove("show");
+        }
+
+        document.querySelectorAll(".navbar .dropdown-menu.show, .navbar .dropdown-toggle.show").forEach((el) => el.classList.remove("show"));
+    };
+
+    useEffect(() => {
+        closeAllMenus();
+    }, [location.pathname]);
+
+    const handleToggleMobileMenu = () => {
+        setIsMobileMenuOpen((prev) => !prev);
+    };
+
+    const handleLogout = () => {
+        closeAllMenus();
+        logout();
+    };
 
     return (
         <div className="sticky-top">
             {/* CABECERA SUPERIOR: Identidad y Menú de Usuario */}
             <header className="navbar navbar-expand-md navbar-light d-print-none">
                 <div className="container-xl">
-                    <button className="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar-menu">
+                    <button className="navbar-toggler" type="button" onClick={handleToggleMobileMenu} aria-controls="navbar-menu" aria-expanded={isMobileMenuOpen} aria-label="Alternar navegación">
                         <span className="navbar-toggler-icon"></span>
                     </button>
 
                     <h1 className="navbar-brand navbar-brand-autodark d-none-navbar-horizontal pe-0 pe-md-3">
-                        <Link to="/dashboard">
+                        <Link to="/dashboard" onClick={closeAllMenus}>
                             <span className="text-primary font-weight-bold fs-2">BrunOS</span>
                         </Link>
                     </h1>
 
                     <div className="navbar-nav flex-row order-md-last">
                         <div className="nav-item dropdown">
-                            <a href="#" className="nav-link d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown">
+                            <button type="button" className="nav-link d-flex lh-1 text-reset p-0 btn btn-link text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false">
                                 <Avatar name={displayName} size="sm" />
 
-                                <div className="d-none d-xl-block ps-2">
+                                <div className="d-none d-xl-block ps-2 text-start">
                                     <div>{displayName}</div>
-
                                     <div className="mt-1 small text-muted">{user?.profile?.name || "Rol"}</div>
                                 </div>
-                            </a>
+                            </button>
 
                             <div className="dropdown-menu dropdown-menu-end dropdown-menu-arrow">
-                                <Link to="/profile" className="dropdown-item">
+                                <Link to="/profile" className="dropdown-item" onClick={closeAllMenus}>
                                     Perfil
                                 </Link>
 
                                 <div className="dropdown-divider"></div>
 
-                                <button onClick={logout} className="dropdown-item text-danger">
+                                <button type="button" onClick={handleLogout} className="dropdown-item text-danger">
                                     Cerrar Sesión
                                 </button>
                             </div>
@@ -54,37 +83,38 @@ export const AppNavbar = () => {
 
             {/* CABECERA INFERIOR: Navegación del ERP */}
             <header className="navbar-expand-md">
-                <div className="collapse navbar-collapse" id="navbar-menu">
+                <div ref={menuCollapseRef} className={`collapse navbar-collapse ${isMobileMenuOpen ? "show" : ""}`} id="navbar-menu">
                     <div className="navbar navbar-light">
                         <div className="container-xl">
                             <ul className="navbar-nav">
-                                <li className={`nav-item ${isActive("/dashboard")}`}>
-                                    <Link className="nav-link" to="/dashboard">
-                                        <span className="nav-link-title">Dashboard</span>
-                                    </Link>
-                                </li>
+                                {APP_MENU.map((item) =>
+                                    item.children ? (
+                                        <li key={item.id} className={`nav-item dropdown ${isGroupActive(item.children) ? "active" : ""}`}>
+                                            <button type="button" className="nav-link dropdown-toggle btn btn-link text-decoration-none" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                                <span className="nav-link-title">{item.label}</span>
+                                            </button>
 
-                                <li className={`nav-item ${isActive("/notebook")}`}>
-                                    <Link className="nav-link" to="/notebooks">
-                                        <span className="nav-link-title">Notas</span>
-                                    </Link>
-                                </li>
-
-                                <li className={`nav-item dropdown ${isActive("/modules")}`}>
-                                    <a className="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside">
-                                        <span className="nav-link-title">Módulos</span>
-                                    </a>
-
-                                    <div className="dropdown-menu">
-                                        <Link className="dropdown-item" to="/users">
-                                            Usuarios
-                                        </Link>
-
-                                        <Link className="dropdown-item" to="/companies">
-                                            Empresas
-                                        </Link>
-                                    </div>
-                                </li>
+                                            <div className="dropdown-menu">
+                                                {item.children.map((child) => (
+                                                    <Link key={child.to} className={`dropdown-item d-flex justify-content-between align-items-center ${isPathActive(child.to) ? "active" : ""} ${!child.isReady ? "text-muted" : ""}`} to={child.to} onClick={closeAllMenus}>
+                                                        <span>{child.label}</span>
+                                                        {!child.isReady && (
+                                                            <span className="badge bg-secondary-lt ms-2" style={{ fontSize: "0.65rem" }}>
+                                                                Pronto
+                                                            </span>
+                                                        )}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </li>
+                                    ) : (
+                                        <li key={item.id} className={`nav-item ${isPathActive(item.to) ? "active" : ""}`}>
+                                            <Link className="nav-link" to={item.to} onClick={closeAllMenus}>
+                                                <span className="nav-link-title">{item.label}</span>
+                                            </Link>
+                                        </li>
+                                    ),
+                                )}
                             </ul>
                         </div>
                     </div>

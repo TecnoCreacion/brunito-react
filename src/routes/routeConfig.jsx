@@ -9,6 +9,7 @@ import { usersRoutes } from "@/features/users";
 import { PlannerPage } from "@/features/planners";
 import { plannersRoutes } from "@/features/planners";
 import { notebooksRoutes } from "@/features/notebooks";
+import { expensesRoutes } from "@/features/expenses";
 
 export const routeConfig = [
     {
@@ -25,6 +26,7 @@ export const routeConfig = [
                     ...usersRoutes,
                     ...plannersRoutes,
                     ...notebooksRoutes,
+                    ...expensesRoutes,
                 ],
             },
         ],
