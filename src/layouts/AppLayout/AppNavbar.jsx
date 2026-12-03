@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { Avatar } from "@/shared/components/Avatar/Avatar";
 import { APP_MENU } from "@/config/menu";
+import "./AppNavbar.css";
 
 export const AppNavbar = () => {
     const { user, logout } = useAuth();
@@ -40,7 +41,7 @@ export const AppNavbar = () => {
     };
 
     return (
-        <div className="sticky-top">
+        <div className="sticky-top w-100">
             {/* CABECERA SUPERIOR: Identidad y Menú de Usuario */}
             <header className="navbar navbar-expand-md navbar-light d-print-none">
                 <div className="container-xl">

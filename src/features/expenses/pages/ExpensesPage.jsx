@@ -55,24 +55,24 @@ export const ExpensesPage = () => {
     };
 
     return (
-        <div className="container-xl py-4">
+        <div className="container-fluid pb-4overflow-hidden">
+            {/* Cabecera y Filtros de Contexto (mismo patrón limpio de Dashboard) */}
             {/* Cabecera y Filtros de Contexto */}
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                <div>
-                    <h2 className="page-title mb-1">Control de Gastos</h2>
+                <div className="min-w-0">
+                    <h2 className="page-title text-black mb-1">Control de Gastos</h2>
                     <div className="text-muted small">Gestión financiera {hasCompanies ? "personal y empresarial" : "personal"}</div>
                 </div>
 
-                <div className="d-flex flex-wrap align-items-center gap-2">
-                    {/* Selector de Contexto: solo visible si el usuario tiene empresas */}
+                <div className="d-flex flex-wrap align-items-center justify-content-md-end gap-2 flex-grow-1 flex-md-grow-0">
                     {hasCompanies && (
-                        <div className="btn-group" role="group" aria-label="Contexto de gastos">
-                            <button type="button" className={`btn ${selectedCompanyId === null ? "btn-primary" : "btn-outline-primary"} d-inline-flex align-items-center gap-1`} onClick={() => setSelectedCompanyId(null)}>
+                        <div className="btn-group flex-wrap flex-grow-1 flex-md-grow-0" role="group" aria-label="Contexto de gastos">
+                            <button type="button" className={`btn ${selectedCompanyId === null ? "btn-primary" : "btn-outline-primary"} d-inline-flex align-items-center justify-content-center gap-1`} onClick={() => setSelectedCompanyId(null)}>
                                 <IconUser size={16} />
                                 <span>Personal</span>
                             </button>
                             {userCompanies.map((company) => (
-                                <button key={company.id} type="button" className={`btn ${selectedCompanyId === company.id ? "btn-teal" : "btn-outline-teal"} d-inline-flex align-items-center gap-1`} onClick={() => setSelectedCompanyId(company.id)}>
+                                <button key={company.id} type="button" className={`btn ${selectedCompanyId === company.id ? "btn-teal" : "btn-outline-teal"} d-inline-flex align-items-center justify-content-center gap-1`} onClick={() => setSelectedCompanyId(company.id)}>
                                     <IconBuilding size={16} />
                                     <span>{company.name}</span>
                                 </button>
@@ -80,23 +80,26 @@ export const ExpensesPage = () => {
                         </div>
                     )}
 
-                    <select className="form-select w-auto" value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} aria-label="Mes">
-                        {MONTHS.map((m) => (
-                            <option key={m.value} value={m.value}>
-                                {m.label}
-                            </option>
-                        ))}
-                    </select>
+                    {/* Mes y Año juntos al 100% en móvil, compactos en escritorio */}
+                    <div className="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+                        <select className="form-select" value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} aria-label="Mes">
+                            {MONTHS.map((m) => (
+                                <option key={m.value} value={m.value}>
+                                    {m.label}
+                                </option>
+                            ))}
+                        </select>
 
-                    <select className="form-select w-auto" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} aria-label="Año">
-                        {[selectedYear - 1, selectedYear, selectedYear + 1].map((y) => (
-                            <option key={y} value={y}>
-                                {y}
-                            </option>
-                        ))}
-                    </select>
+                        <select className="form-select" value={selectedYear} onChange={(e) => setSelectedYear(Number(e.target.value))} aria-label="Año">
+                            {[selectedYear - 1, selectedYear, selectedYear + 1].map((y) => (
+                                <option key={y} value={y}>
+                                    {y}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
 
-                    <Button variant="primary" onClick={() => setIsModalOpen(true)} className="d-inline-flex align-items-center gap-1">
+                    <Button variant="primary" onClick={handleOpenCreate} className="d-inline-flex align-items-center justify-content-center gap-1 flex-grow-1 flex-md-grow-0 text-nowrap">
                         <IconPlus size={16} />
                         <span>Nuevo Gasto</span>
                     </Button>
@@ -105,7 +108,7 @@ export const ExpensesPage = () => {
 
             {/* Layout Principal: Gráfico Anual + Tabla (Izquierda) | Barra Lateral Resumen Mensual (Derecha) */}
             <div className="row g-4">
-                <div className="col-12 col-lg-8">
+                <div className="col-12 col-lg-8 min-w-0">
                     <AnnualPerformanceChart data={annualSeries} year={selectedYear} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
 
                     {/* Listado de Movimientos del Contexto Activo */}
@@ -174,7 +177,6 @@ export const ExpensesPage = () => {
                 onSubmit={editingExpense ? updateExpense : createExpense}
                 isSaving={isSaving}
             />
-
             <ConfirmDialog isOpen={Boolean(expenseIdToDelete)} title="Eliminar gasto" message="¿Estás seguro de que deseas eliminar este gasto? Podrás recuperarlo desde la papelera." variant="danger" confirmLabel="Eliminar" loading={isDeleting} onConfirm={handleConfirmDelete} onCancel={() => setExpenseIdToDelete(null)} />
         </div>
     );
