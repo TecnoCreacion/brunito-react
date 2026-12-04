@@ -1,48 +1,73 @@
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
 
-export const Modal = ({ isOpen, onClose, title, children, size = "md" }) => {
-    // 🚀 Usamos la clase de Bootstrap para evitar el salto feo de la barra de scroll[cite: 1]
+const ModalContext = createContext({ onClose: () => {}, disableClose: false });
+
+const SIZE_CLASSES = {
+    sm: "modal-sm",
+    md: "",
+    lg: "modal-lg",
+    xl: "modal-xl",
+};
+
+export const Modal = ({ isOpen, onClose, title, footer, size = "lg", centered = true, scrollable = false, closeOnBackdrop = true, disableClose = false, children }) => {
     useEffect(() => {
-        if (isOpen) {
-            document.body.classList.add("modal-open");
-        } else {
-            document.body.classList.remove("modal-open");
-        }
+        if (!isOpen) return;
+
+        const handleKeyDown = (e) => {
+            if (e.key === "Escape" && !disableClose) {
+                onClose?.();
+            }
+        };
+
+        document.body.classList.add("modal-open");
+        window.addEventListener("keydown", handleKeyDown);
+
         return () => {
             document.body.classList.remove("modal-open");
+            window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [isOpen]);
+    }, [isOpen, onClose, disableClose]);
 
     if (!isOpen) return null;
 
-    return (
-        <>
-            {/* Agregamos overflow-y: auto para que el modal mismo pueda scrollear si la pantalla es muy pequeña */}
-            <div
-                className="modal fade show d-block"
-                tabIndex="-1"
-                role="dialog"
-                aria-modal="true"
-                style={{ zIndex: 1055, overflowY: "auto" }}
-                onClick={(e) => {
-                    // Cierra el modal solo si hacemos clic en el fondo gris, no en el contenido
-                    if (e.target === e.currentTarget) onClose();
-                }}
-            >
-                <div className={`modal-dialog modal-dialog-centered modal-${size} modal-dialog-scrollable`}>
-                    <div className="modal-content border-0 shadow-lg rounded-4 d-flex flex-column h-100">
-                        <div className="modal-header border-bottom-0 pb-0 pt-4 px-4 p-md-5 pb-md-0">
-                            {title && <h3 className="modal-title fw-bold text-dark">{title}</h3>}
-                            <button type="button" className="btn-close shadow-none" onClick={onClose} aria-label="Cerrar modal"></button>
-                        </div>
+    const dialogClasses = ["modal-dialog", SIZE_CLASSES[size] ?? SIZE_CLASSES.lg, centered ? "modal-dialog-centered" : "", scrollable ? "modal-dialog-scrollable" : ""].filter(Boolean).join(" ");
 
-                        {/* El contenido de la Feature */}
+    const handleBackdropClick = (e) => {
+        if (e.target === e.currentTarget && closeOnBackdrop && !disableClose) {
+            onClose?.();
+        }
+    };
+
+    return (
+        <ModalContext.Provider value={{ onClose, disableClose }}>
+            <div className="modal modal-blur fade show d-block" tabIndex="-1" role="dialog" aria-modal="true" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} onMouseDown={handleBackdropClick}>
+                <div className={dialogClasses} role="document">
+                    <div className="modal-content shadow-lg border-0">
+                        {title && <Modal.Header>{title}</Modal.Header>}
                         {children}
+                        {footer && <Modal.Footer>{footer}</Modal.Footer>}
                     </div>
                 </div>
             </div>
-
-            <div className="modal-backdrop fade show" style={{ zIndex: 1050 }}></div>
-        </>
+        </ModalContext.Provider>
     );
+};
+
+Modal.Header = function ModalHeader({ children, className = "", showClose = true }) {
+    const { onClose, disableClose } = useContext(ModalContext);
+
+    return (
+        <div className={`modal-header ${className}`.trim()}>
+            {typeof children === "string" ? <h5 className="modal-title">{children}</h5> : children}
+            {showClose && <button type="button" className="btn-close" aria-label="Cerrar" onClick={onClose} disabled={disableClose} />}
+        </div>
+    );
+};
+
+Modal.Body = function ModalBody({ children, className = "" }) {
+    return <div className={`modal-body ${className}`.trim()}>{children}</div>;
+};
+
+Modal.Footer = function ModalFooter({ children, className = "" }) {
+    return <div className={`modal-footer bg-light d-flex justify-content-between align-items-center ${className}`.trim()}>{children}</div>;
 };

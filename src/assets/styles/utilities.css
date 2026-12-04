@@ -1,9 +1,24 @@
+html {
+    margin-left: 0 !important;
+}
+
+body {
+    overflow-y: scroll;
+    overflow-x: hidden;
+}
+
 /* Utilidad para ocultar barras de desplazamiento manteniendo la funcionalidad de scroll (Carrusel Móvil) */
 .hide-scrollbar {
-    scrollbar-width: none; /* Soporte para Firefox */
-    -ms-overflow-style: none; /* Soporte para IE/Edge */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
 .hide-scrollbar::-webkit-scrollbar {
-    display: none; /* Soporte para Chrome, Safari y Opera */
+    display: none;
+}
+
+.page-wrapper,
+.page-body {
+    min-width: 0;
+    max-width: 100%;
 }

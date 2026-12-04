@@ -7,7 +7,7 @@ export const AnnualPerformanceChart = ({ data = [], year, hasCompanies = false, 
     const maxVal = Math.max(1, ...safeData.map((m) => Math.max(m.personalTotal || 0, hasCompanies ? m.companyTotal || 0 : 0)));
 
     return (
-        <div className="card shadow-sm border-0 mb-4 w-100 overflow-hidden">
+        <div className="card shadow-sm border-0 w-100 overflow-hidden">
             <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 min-w-0">
                 <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                     <IconChartBar size={20} className="text-primary flex-shrink-0" />

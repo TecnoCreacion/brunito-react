@@ -55,10 +55,9 @@ export const ExpensesPage = () => {
     };
 
     return (
-        <div className="container-fluid pb-4overflow-hidden">
-            {/* Cabecera y Filtros de Contexto (mismo patrón limpio de Dashboard) */}
+        <div className="container-fluid">
             {/* Cabecera y Filtros de Contexto */}
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-4">
                 <div className="min-w-0">
                     <h2 className="page-title text-black mb-1">Control de Gastos</h2>
                     <div className="text-muted small">Gestión financiera {hasCompanies ? "personal y empresarial" : "personal"}</div>
@@ -112,7 +111,7 @@ export const ExpensesPage = () => {
                     <AnnualPerformanceChart data={annualSeries} year={selectedYear} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
 
                     {/* Listado de Movimientos del Contexto Activo */}
-                    <div className="card shadow-sm border-0">
+                    <div className="card shadow-sm mt-4 border-0">
                         <div className="card-header">
                             <h3 className="card-title mb-0">Movimientos ({contextLabel})</h3>
                         </div>

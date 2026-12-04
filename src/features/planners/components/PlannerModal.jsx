@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Modal } from "@/shared/components/Modal/Modal";
 import { Button } from "@/shared/components/Button";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog/ConfirmDialog";
 import { usePlannerForm } from "../hooks/usePlannerForm";
@@ -6,20 +7,24 @@ import { usePlannerById } from "../hooks/usePlannerById";
 import { useDeletePlannerMutation } from "../mutations/useDeletePlannerMutation";
 import { IconX, IconPlus, IconTrash } from "@tabler/icons-react";
 
+const TAG_COLOR_OPTIONS = [
+    { value: "primary", label: "Azul" },
+    { value: "success", label: "Verde" },
+    { value: "warning", label: "Amarillo" },
+    { value: "danger", label: "Rojo" },
+    { value: "info", label: "Celeste" },
+    { value: "purple", label: "Morado" },
+    { value: "secondary", label: "Gris" },
+];
+
 // -------------------------------------------------------------------------
-// CAPA 1: CONTENEDOR (Controla la visibilidad global)
+// CAPA 1: CONTENEDOR (Controla la visibilidad y delega estructura a <Modal>)
 // -------------------------------------------------------------------------
 export const PlannerModal = ({ isOpen, onClose, selectedDate, plannerId, userId }) => {
-    if (!isOpen) return null;
-
     return (
-        <div className="modal modal-blur fade show d-block" tabIndex="-1" style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
-            <div className="modal-dialog modal-lg modal-dialog-centered" role="document">
-                <div className="modal-content shadow-lg border-0">
-                    <PlannerModalFetcher onClose={onClose} selectedDate={selectedDate} plannerId={plannerId} userId={userId} />
-                </div>
-            </div>
-        </div>
+        <Modal isOpen={isOpen} onClose={onClose} size="lg">
+            <PlannerModalFetcher onClose={onClose} selectedDate={selectedDate} plannerId={plannerId} userId={userId} />
+        </Modal>
     );
 };
 
@@ -37,25 +42,25 @@ const PlannerModalFetcher = ({ onClose, selectedDate, plannerId, userId }) => {
 
     if (plannerId && isLoading) {
         return (
-            <div className="modal-body text-center py-5">
-                <div className="spinner-border text-primary" role="status"></div>
+            <Modal.Body className="text-center py-5">
+                <div className="spinner-border text-primary" role="status" />
                 <div className="mt-2 text-muted">Cargando información del evento...</div>
-            </div>
+            </Modal.Body>
         );
     }
 
     if (isError || (plannerId && !isLoading && !plannerData)) {
         return (
-            <div className="modal-body text-center py-5">
+            <Modal.Body className="text-center py-5">
                 <div className="alert alert-warning border-0 shadow-sm" role="alert">
                     <h4 className="alert-title mb-1">Registro no disponible</h4>
                     <div className="text-secondary">No se pudo encontrar el registro solicitado.</div>
                 </div>
 
-                <button type="button" className="btn btn-secondary mt-2" onClick={onClose}>
+                <Button type="button" variant="secondary" className="mt-2" onClick={onClose}>
                     Cerrar
-                </button>
-            </div>
+                </Button>
+            </Modal.Body>
         );
     }
 
@@ -66,16 +71,6 @@ const PlannerModalFetcher = ({ onClose, selectedDate, plannerId, userId }) => {
 // CAPA 3: COMPONENTE PRESENTACIONAL (El Formulario)
 // -------------------------------------------------------------------------
 const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
-    const TAG_COLOR_OPTIONS = [
-        { value: "primary", label: "Azul" },
-        { value: "success", label: "Verde" },
-        { value: "warning", label: "Amarillo" },
-        { value: "danger", label: "Rojo" },
-        { value: "info", label: "Celeste" },
-        { value: "purple", label: "Morado" },
-        { value: "secondary", label: "Gris" },
-    ];
-
     const [tagInput, setTagInput] = useState("");
     const [tagColor, setTagColor] = useState("primary");
     const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
@@ -94,7 +89,6 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
     const onAddTagClick = (tagValue) => {
         if (!tagValue) return;
 
-        // Si viene desde "Disponibles" (ya es un objeto con id, name y color)
         if (typeof tagValue === "object") {
             handleAddTag(tagValue);
         } else {
@@ -104,7 +98,7 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
         }
 
         setTagInput("");
-        setTagColor("primary"); // Reinicia a azul tras agregar
+        setTagColor("primary");
     };
 
     const handleConfirmDelete = () => {
@@ -120,13 +114,10 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
 
     return (
         <>
-            <div className="modal-header">
-                <h5 className="modal-title">{isEditing ? "Modificar Recordatorio" : "Nuevo Recordatorio"}</h5>
-                <button type="button" className="btn-close" onClick={onClose} disabled={isBusy}></button>
-            </div>
+            <Modal.Header>{isEditing ? "Modificar Recordatorio" : "Nuevo Recordatorio"}</Modal.Header>
 
             <form onSubmit={handleSubmit} noValidate>
-                <div className="modal-body">
+                <Modal.Body>
                     {errors.general && <div className="alert alert-danger">{errors.general}</div>}
 
                     <div className="mb-3">
@@ -177,7 +168,7 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
 
                     <div className="mb-3">
                         <label className="form-label">Descripción (Opcional)</label>
-                        <textarea className="form-control" rows="2" placeholder="Agrega notas adicionales o contexto..." value={description} onChange={(e) => setDescription(e.target.value)} disabled={isBusy}></textarea>
+                        <textarea className="form-control" rows="2" placeholder="Agrega notas adicionales o contexto..." value={description} onChange={(e) => setDescription(e.target.value)} disabled={isBusy} />
                     </div>
 
                     <div className="mb-3">
@@ -237,10 +228,9 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
                             ))}
                         </div>
                     </div>
-                </div>
+                </Modal.Body>
 
-                {/* Pie del Modal: Eliminar a la izquierda (solo en edición) | Cancelar y Guardar a la derecha */}
-                <div className="modal-footer bg-light d-flex justify-content-between align-items-center">
+                <Modal.Footer>
                     <div>
                         {isEditing && (
                             <Button type="button" variant="danger" outline disabled={isBusy} onClick={() => setIsConfirmDeleteOpen(true)} className="d-inline-flex align-items-center gap-1">
@@ -258,10 +248,9 @@ const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
                             {isEditing ? "Actualizar Recordatorio" : "Guardar Recordatorio"}
                         </Button>
                     </div>
-                </div>
+                </Modal.Footer>
             </form>
 
-            {/* Diálogo Corporativo de Confirmación */}
             <ConfirmDialog isOpen={isConfirmDeleteOpen} title="Eliminar recordatorio" message={`¿Estás seguro de que deseas eliminar "${initialData?.title}"? Esta acción moverá el registro a la papelera.`} variant="danger" confirmLabel="Sí, eliminar" loading={isDeleting} onConfirm={handleConfirmDelete} onCancel={() => setIsConfirmDeleteOpen(false)} />
         </>
     );
