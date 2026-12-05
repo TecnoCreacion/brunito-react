@@ -1,4 +1,6 @@
 import { createCompanyModel } from "../models/companyModel";
+import { companyPositionAdapter } from "./companyPositionAdapter";
+import { companyMemberAdapter } from "./companyMemberAdapter";
 
 export const companyAdapter = {
     toFrontend: (raw) => {
@@ -7,8 +9,12 @@ export const companyAdapter = {
         // Desenvuelve si viene dentro de ApiResponse::success({ data })
         const entity = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
 
+        const positions = Array.isArray(entity.positions) ? companyPositionAdapter.toFrontendList(entity.positions) : [];
+
+        const members = Array.isArray(entity.users) ? companyMemberAdapter.toFrontendList(entity.users) : [];
+
         return createCompanyModel({
-            id: entity.id,
+            id: entity.id ?? null,
             ownerId: entity.owner_id ?? null,
             country: entity.country ?? "Chile",
             identifier: entity.identifier ?? "",
@@ -17,9 +23,9 @@ export const companyAdapter = {
             currency: entity.currency ?? "CLP",
             description: entity.description ?? "",
             status: Boolean(entity.status ?? true),
-            createdAt: entity.created_at ?? null,
-            updatedAt: entity.updated_at ?? null,
-            deletedAt: entity.deleted_at ?? null,
+            usersCount: Number(entity.users_count ?? members.length),
+            positionsCount: Number(entity.positions_count ?? positions.length),
+            myPermissions: Array.isArray(entity.my_permissions) ? entity.my_permissions.filter(Boolean) : [],
             owner: entity.owner
                 ? {
                       id: entity.owner.id,
@@ -28,6 +34,11 @@ export const companyAdapter = {
                   }
                 : null,
             role: entity.pivot?.role ?? entity.role ?? null,
+            positions,
+            members,
+            createdAt: entity.created_at ?? null,
+            updatedAt: entity.updated_at ?? null,
+            deletedAt: entity.deleted_at ?? null,
         });
     },
 

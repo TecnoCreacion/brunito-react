@@ -8,12 +8,16 @@ export const createCompanyModel = (data = {}) => ({
     currency: data.currency ?? "CLP",
     description: data.description ?? "",
     status: Boolean(data.status ?? true),
+    usersCount: Number(data.usersCount ?? 0),
+    positionsCount: Number(data.positionsCount ?? 0),
+    myPermissions: Array.isArray(data.myPermissions) ? data.myPermissions : [],
+    owner: data.owner ?? null,
+    role: data.role ?? null,
+    positions: Array.isArray(data.positions) ? data.positions : [],
+    members: Array.isArray(data.members) ? data.members : [],
     createdAt: data.createdAt ?? null,
     updatedAt: data.updatedAt ?? null,
     deletedAt: data.deletedAt ?? null,
-    // Relación opcional si el endpoint incluye with(['owner']) o datos pivote de company_user
-    owner: data.owner ?? null,
-    role: data.role ?? null,
 });
 
 export const INITIAL_COMPANY_FORM = {

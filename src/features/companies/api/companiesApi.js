@@ -1,4 +1,4 @@
-import axios from "@/config/axios";
+import { apiClient as axios } from "@/config/axios";
 
 export const companiesApi = {
     // Catálogo maestro de permisos agrupados por módulo

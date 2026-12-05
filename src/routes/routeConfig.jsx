@@ -10,6 +10,7 @@ import { dashboardRoutes } from "@/features/dashboard";
 import { plannersRoutes } from "@/features/planners";
 import { notebooksRoutes } from "@/features/notebooks";
 import { expensesRoutes } from "@/features/expenses";
+import { companiesRoutes } from "@/features/companies";
 
 export const routeConfig = [
     {
@@ -24,6 +25,7 @@ export const routeConfig = [
                     ...plannersRoutes, // Agenda
                     ...notebooksRoutes, // Notas
                     ...expensesRoutes, // Gestión de gastos
+                    ...companiesRoutes, // Gestor de empresas
                 ],
             },
         ],

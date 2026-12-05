@@ -1,0 +1,41 @@
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useNotificationsQuery } from "../queries/useNotificationsQuery";
+import { useMarkNotificationReadMutation } from "../mutations/useMarkNotificationReadMutation";
+import { useMarkAllNotificationsReadMutation } from "../mutations/useMarkAllNotificationsReadMutation";
+import { useRespondCompanyInvitationMutation } from "../mutations/useRespondCompanyInvitationMutation";
+
+export const useNotifications = () => {
+    const { user } = useAuth();
+    const { data, isLoading, isError, refetch } = useNotificationsQuery(user?.id);
+
+    const { mutateAsync: markAsRead } = useMarkNotificationReadMutation();
+    const { mutateAsync: markAllAsRead, isPending: isMarkingAll } = useMarkAllNotificationsReadMutation();
+    const { mutateAsync: respondInvitation, isPending: isRespondingInvitation, variables: respondingVariables } = useRespondCompanyInvitationMutation();
+
+    const items = data?.items ?? [];
+    const unreadCount = data?.unreadCount ?? 0;
+    const pendingActions = data?.pendingActions ?? [];
+
+    const companyInvitations = pendingActions.filter((item) => item.category === "company_invitation" && item.status === "pending");
+
+    const handleAcceptInvitation = (companyId) => respondInvitation({ companyId, decision: "accept" });
+
+    const handleRejectInvitation = (companyId, reason = null) => respondInvitation({ companyId, decision: "reject", reason });
+
+    return {
+        items,
+        unreadCount,
+        pendingActions,
+        companyInvitations,
+        isLoading,
+        isError,
+        refetch,
+        markAsRead,
+        markAllAsRead,
+        isMarkingAll,
+        acceptInvitation: handleAcceptInvitation,
+        rejectInvitation: handleRejectInvitation,
+        isRespondingInvitation,
+        respondingCompanyId: respondingVariables?.companyId ?? null,
+    };
+};

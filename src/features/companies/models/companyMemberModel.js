@@ -1,20 +1,24 @@
-export const createCompanyMemberModel = (data = {}) => ({
-    id: data.id ?? null,
-    familyId: data.familyId ?? null,
-    userId: data.userId ?? null,
-    registeredAt: data.registeredAt ?? null,
-    updatedAt: data.updatedAt ?? null,
-    approved: Boolean(data.approved ?? false),
-    approvedDate: data.approvedDate ?? null,
-    status: Boolean(data.status ?? true),
-    // Relaciones opcionales si Laravel las incluye con with(['user', 'family'])
-    user: data.user ?? null,
-    family: data.family ?? null,
-});
+export const createCompanyMemberModel = (data = {}) => {
+    const invitationStatus = data.invitationStatus ?? "accepted";
 
-export const INITIAL_MEMBER_FORM = {
-    familyId: "",
-    userId: "",
-    approved: false,
-    status: true,
+    return {
+        id: data.id ?? null,
+        name: data.name ?? "",
+        email: data.email ?? "",
+        companyPositionId: data.companyPositionId ?? null,
+        role: data.role ?? "member",
+        isActive: Boolean(data.isActive ?? false),
+        invitationStatus, // 'pending' | 'accepted' | 'rejected'
+        isPending: invitationStatus === "pending",
+        isRejected: invitationStatus === "rejected",
+        invitedBy: data.invitedBy ?? null,
+        respondedAt: data.respondedAt ?? null,
+        joinedAt: data.joinedAt ?? null,
+    };
+};
+
+export const INITIAL_COMPANY_MEMBER_FORM = {
+    email: "",
+    companyPositionId: null,
+    isActive: true,
 };

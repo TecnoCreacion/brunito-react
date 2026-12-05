@@ -41,7 +41,7 @@ export const APP_MENU = [
         id: "organization",
         label: "Organización",
         children: [
-            { label: "Empresas", to: "/companies", isReady: false },
+            { label: "Empresas", to: "/companies", isReady: true },
             { label: "Familias", to: "/families", isReady: false },
             { label: "Usuarios", to: "/users", isReady: false },
             { label: "Roles y Perfiles", to: "/roles", isReady: false },

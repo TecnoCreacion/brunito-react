@@ -4,31 +4,20 @@ export const companyMemberAdapter = {
     toFrontend: (raw) => {
         if (!raw) return null;
 
-        // Desenvuelve si viene dentro de ApiResponse::success({ data })
         const entity = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
+        const pivot = entity.pivot || {};
 
         return createCompanyMemberModel({
-            id: entity.id,
-            familyId: entity.family_id ?? null,
-            userId: entity.user_id ?? null,
-            registeredAt: entity.registered ?? entity.created_at ?? null,
-            updatedAt: entity.updated ?? entity.updated_at ?? null,
-            approved: Boolean(entity.approved ?? false),
-            approvedDate: entity.approved_date ?? null,
-            status: Boolean(entity.status ?? true),
-            user: entity.user
-                ? {
-                      id: entity.user.id,
-                      name: entity.user.name,
-                      email: entity.user.email,
-                  }
-                : null,
-            family: entity.family
-                ? {
-                      id: entity.family.id,
-                      name: entity.family.name,
-                  }
-                : null,
+            id: entity.id ?? null,
+            name: entity.name ?? "",
+            email: entity.email ?? "",
+            companyPositionId: pivot.company_position_id !== undefined && pivot.company_position_id !== null ? Number(pivot.company_position_id) : null,
+            role: pivot.role ?? "member",
+            isActive: pivot.is_active !== undefined ? Boolean(pivot.is_active) : false,
+            invitationStatus: pivot.invitation_status ?? "accepted",
+            invitedBy: pivot.invited_by !== undefined && pivot.invited_by !== null ? Number(pivot.invited_by) : null,
+            respondedAt: pivot.responded_at ?? null,
+            joinedAt: pivot.created_at ?? null,
         });
     },
 
@@ -38,9 +27,8 @@ export const companyMemberAdapter = {
     },
 
     toBackend: (formData) => ({
-        family_id: formData.familyId ? Number(formData.familyId) : null,
-        user_id: formData.userId ? Number(formData.userId) : null,
-        approved: formData.approved ? 1 : 0,
-        status: formData.status !== undefined ? (formData.status ? 1 : 0) : 1,
+        ...(formData.email ? { email: String(formData.email).trim().toLowerCase() } : {}),
+        company_position_id: formData.companyPositionId ? Number(formData.companyPositionId) : null,
+        ...(formData.isActive !== undefined ? { is_active: Boolean(formData.isActive) } : {}),
     }),
 };
