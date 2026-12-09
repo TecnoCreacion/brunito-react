@@ -11,6 +11,8 @@ import { plannersRoutes } from "@/features/planners";
 import { notebooksRoutes } from "@/features/notebooks";
 import { expensesRoutes } from "@/features/expenses";
 import { companiesRoutes } from "@/features/companies";
+import { branchesRoutes } from "@/features/branches";
+import { productsRoutes } from "@/features/products";
 
 export const routeConfig = [
     {
@@ -26,6 +28,8 @@ export const routeConfig = [
                     ...notebooksRoutes, // Notas
                     ...expensesRoutes, // Gestión de gastos
                     ...companiesRoutes, // Gestor de empresas
+                    ...branchesRoutes, // Gestor de tiendas / sucursales
+                    ...productsRoutes, // Gestor de productos
                 ],
             },
         ],

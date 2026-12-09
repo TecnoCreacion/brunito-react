@@ -31,8 +31,7 @@ export const APP_MENU = [
         id: "commerce",
         label: "Catálogo",
         children: [
-            { label: "Tiendas y Sucursales", to: "/stores", isReady: false },
-            { label: "Productos y Precios", to: "/products", isReady: false },
+            { label: "Productos y Precios", to: "/products", isReady: true },
             { label: "Promociones", to: "/promotions", isReady: false },
             { label: "Biblioteca y Contenidos", to: "/libraries", isReady: false },
         ],
@@ -42,6 +41,7 @@ export const APP_MENU = [
         label: "Organización",
         children: [
             { label: "Empresas", to: "/companies", isReady: true },
+            { label: "Tiendas y Sucursales", to: "/stores", isReady: true },
             { label: "Familias", to: "/families", isReady: false },
             { label: "Usuarios", to: "/users", isReady: false },
             { label: "Roles y Perfiles", to: "/roles", isReady: false },

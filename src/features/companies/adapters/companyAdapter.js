@@ -1,6 +1,7 @@
 import { createCompanyModel } from "../models/companyModel";
 import { companyPositionAdapter } from "./companyPositionAdapter";
 import { companyMemberAdapter } from "./companyMemberAdapter";
+import { branchAdapter } from "./branchAdapter";
 
 export const companyAdapter = {
     toFrontend: (raw) => {
@@ -12,6 +13,20 @@ export const companyAdapter = {
         const positions = Array.isArray(entity.positions) ? companyPositionAdapter.toFrontendList(entity.positions) : [];
 
         const members = Array.isArray(entity.users) ? companyMemberAdapter.toFrontendList(entity.users) : [];
+
+        const branches = Array.isArray(entity.branches)
+            ? entity.branches.map((b) => ({
+                  id: b.id,
+                  companyId: b.company_id ?? null,
+                  storeId: b.store_id ?? null,
+                  code: b.code ?? "",
+                  name: b.name ?? "",
+                  city: b.city ?? "",
+                  address: b.address ?? "",
+                  isMain: Boolean(b.is_main ?? false),
+                  status: Boolean(b.status ?? true),
+              }))
+            : [];
 
         return createCompanyModel({
             id: entity.id ?? null,
@@ -36,6 +51,7 @@ export const companyAdapter = {
             role: entity.pivot?.role ?? entity.role ?? null,
             positions,
             members,
+            branches,
             createdAt: entity.created_at ?? null,
             updatedAt: entity.updated_at ?? null,
             deletedAt: entity.deleted_at ?? null,
