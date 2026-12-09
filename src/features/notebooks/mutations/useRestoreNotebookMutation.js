@@ -6,11 +6,9 @@ export const useRestoreNotebookMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (id) => notebooksService.restore(id),
+        mutationFn: (id) => notebooksService.restoreNotebook(id),
         onSuccess: () => {
-            // Sincroniza tanto la papelera como el tablero principal
-            queryClient.invalidateQueries({ queryKey: notebooksKeys.trashed() });
-            queryClient.invalidateQueries({ queryKey: notebooksKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: notebooksKeys.all });
         },
     });
 };

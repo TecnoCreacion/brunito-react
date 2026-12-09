@@ -1,62 +1,57 @@
 import { useState } from "react";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
-import { useNotebooks } from "../hooks/useNotebooks"; // 🚀 ARQUITECTURA: Hook Orquestador (Capa 3)[cite: 7]
+import { useAuth } from "@/shared/contexts/AuthContext";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { Button } from "@/shared/components/Button";
+import { SectionLoader } from "@/shared/components/SectionLoader";
+import { alerts } from "@/shared/utils/alerts";
+import { IconPlus, IconTrash } from "@tabler/icons-react";
+import { useNotebooks } from "../hooks/useNotebooks";
 import { useNotes } from "../hooks/useNotes";
+import { INITIAL_NOTEBOOK_FORM } from "../models/notebookModel";
 import { NotebookBoard } from "../components/NotebookBoard";
 import { NotebookDetailModal } from "../components/NotebookDetailModal";
+import { NotebookLockModal } from "../components/NotebookLockModal";
 import { TrashedNotebooksCarousel } from "../components/TrashedNotebooksCarousel";
-import { IconPlus, IconTrash } from "@tabler/icons-react";
-import { useAuth } from "@/shared/contexts/AuthContext";
-import { alerts } from "@/shared/utils/alerts";
-import { SectionLoader } from "@/shared/components/SectionLoader";
 
 export const NotebooksPage = () => {
     useDocumentTitle("Libretas y Notas");
 
     const { user } = useAuth();
-
     const userId = user?.id ?? null;
 
-    // 🚀 ESTADO LOCAL: Exclusivamente para feedback visual del DOM (Capa 1)[cite: 7]
     const [deletingId, setDeletingId] = useState(null);
     const [restoringId, setRestoringId] = useState(null);
     const [selectedNotebook, setSelectedNotebook] = useState(null);
     const [isTrashOpen, setIsTrashOpen] = useState(false);
+    const [lockModal, setLockModal] = useState({ open: false, notebook: null, mode: "lock" });
+    const [unlockedMap, setUnlockedMap] = useState({});
 
-    // 🚀 ARQUITECTURA: Único punto de contacto con el dominio Notebooks (Capa 3)[cite: 7]
-    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, isCreating, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebooks({
+    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, lockNotebook, unlockNotebook, isCreating, isLocking, isUnlocking, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebooks({
         userId,
         enableTrashed: isTrashOpen,
     });
 
-    // Acciones del subdominio de Notas
-    const { updateNote, deleteNote } = useNotes();
+    const { createNote, updateNote, deleteNote } = useNotes();
+
+    const getSessionEntry = (notebookId) => unlockedMap[notebookId] ?? null;
 
     const handleQuickCreate = async () => {
         try {
-            // 🚀 ARQUITECTURA: Frontend opera en camelCase. El Adapter/Service traduce a Laravel[cite: 7]
-            await createNotebook({
-                title: "Nueva Libreta Adhesiva",
-                description: "Escribe tus notas aquí...",
-                color_theme: "yellow-lined",
-                size: "md",
-            });
+            await createNotebook(INITIAL_NOTEBOOK_FORM);
         } catch (error) {
-            console.log(error);
+            console.error(error);
         }
     };
 
     const handleDelete = async (id) => {
         const isConfirmed = await alerts.confirmDelete("¿Mover libreta a la papelera?", "Podrás restaurarla más tarde desde la papelera.");
-
         if (!isConfirmed) return;
 
         setDeletingId(id);
-
         try {
             await deleteNotebook(id);
-        } catch (error) {
-            console.log(error);
+            handleRelockSession(id);
         } finally {
             setDeletingId(null);
         }
@@ -64,7 +59,6 @@ export const NotebooksPage = () => {
 
     const handleRestore = async (id) => {
         setRestoringId(id);
-
         try {
             await restoreNotebook(id);
         } finally {
@@ -73,62 +67,108 @@ export const NotebooksPage = () => {
     };
 
     const handleUpdateSize = (notebookId, newData) => {
-        updateNotebook({
-            id: notebookId,
-            data: newData,
-        });
+        updateNotebook({ id: notebookId, data: newData });
     };
 
     const handleTogglePin = (id, isPinned) => {
-        // 🚀 Delegado al manejador unificado del Hook Orquestador[cite: 7]
         togglePin({ id, isPinned });
     };
 
+    const handleRelockSession = (notebookId) => {
+        setUnlockedMap((prev) => {
+            const copy = { ...prev };
+            delete copy[notebookId];
+            return copy;
+        });
+    };
+
+    const handleCreateNote = async (notebookId, payload) => {
+        const session = getSessionEntry(notebookId);
+        const createdNote = await createNote({
+            notebookId,
+            payload,
+            unlockToken: session?.unlockToken ?? null,
+        });
+
+        if (session && createdNote) {
+            setUnlockedMap((prev) => ({
+                ...prev,
+                [notebookId]: {
+                    ...prev[notebookId],
+                    notes: [...(prev[notebookId]?.notes || []), createdNote],
+                },
+            }));
+        }
+        return createdNote;
+    };
+
     const handleEditNote = async (notebookId, updatedNote) => {
+        const session = getSessionEntry(notebookId);
         try {
-            await updateNote({
+            const savedNote = await updateNote({
                 notebookId,
                 noteId: updatedNote.id,
                 payload: { title: updatedNote.title, content: updatedNote.content },
+                unlockToken: session?.unlockToken ?? null,
             });
+
+            if (session && savedNote) {
+                setUnlockedMap((prev) => ({
+                    ...prev,
+                    [notebookId]: {
+                        ...prev[notebookId],
+                        notes: (prev[notebookId]?.notes || []).map((n) => (n.id === savedNote.id ? savedNote : n)),
+                    },
+                }));
+            }
             return true;
         } catch (error) {
-            console.log(error);
-
+            console.error(error);
             return false;
         }
     };
 
     const handleDeleteNote = async (notebookId, noteId) => {
+        const session = getSessionEntry(notebookId);
         try {
             await deleteNote({ notebookId, noteId });
+
+            if (session) {
+                setUnlockedMap((prev) => ({
+                    ...prev,
+                    [notebookId]: {
+                        ...prev[notebookId],
+                        notes: (prev[notebookId]?.notes || []).filter((n) => n.id !== noteId),
+                    },
+                }));
+            }
             return true;
         } catch (error) {
-            console.log(error);
-
+            console.error(error);
             return false;
         }
     };
 
     return (
         <div className="page-body mt-0 pt-0 px-3">
-            <div className="d-flex justify-content-between align-items-center mb-3">
-                <div>
-                    <h2 className="page-title">Tablero de Libretas</h2>
-                    <p className="text-muted small mb-0">Organiza tus espacios de notas visuales</p>
-                </div>
+            <PageHeader
+                title="Tablero de Libretas"
+                subtitle="Organiza tus espacios de notas visuales"
+                className="mb-3"
+                actions={
+                    <div className="d-flex flex-column flex-md-row align-items-stretch align-items-md-center justify-content-md-end gap-2 w-100">
+                        <Button type="button" variant={isTrashOpen ? "secondary" : "outline-secondary"} onClick={() => setIsTrashOpen((prev) => !prev)} className="d-inline-flex align-items-center justify-content-center gap-1 w-100 w-md-auto">
+                            <IconTrash size={18} />
+                            <span>Papelera</span>
+                        </Button>
 
-                <div className="d-flex align-items-center gap-2">
-                    <button type="button" className={`btn d-flex align-items-center gap-1 ${isTrashOpen ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setIsTrashOpen((prev) => !prev)}>
-                        <IconTrash size={18} />
-                        <span>Papelera</span>
-                    </button>
-                    <button className="btn btn-primary d-flex align-items-center gap-1" onClick={handleQuickCreate} disabled={isCreating}>
-                        {isCreating ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> : <IconPlus size={18} />}
-                        <span>{isCreating ? "Creando..." : "Nueva Libreta"}</span>
-                    </button>
-                </div>
-            </div>
+                        <Button type="button" variant="primary" onClick={handleQuickCreate} loading={isCreating} className="d-inline-flex align-items-center justify-content-center gap-1 w-100 w-md-auto">
+                            <IconPlus size={18} />
+                            <span>{isCreating ? "Creando..." : "Nueva Libreta"}</span>
+                        </Button>
+                    </div>
+                }
+            />
 
             {isTrashOpen && <TrashedNotebooksCarousel notebooks={trashedNotebooks} isLoading={isTrashed} isError={isTrashedError} restoringId={restoringId} onRestore={handleRestore} onClose={() => setIsTrashOpen(false)} />}
 
@@ -139,12 +179,37 @@ export const NotebooksPage = () => {
             )}
 
             {isLoading ? (
-                <SectionLoader message="Cargando tablero de libretas..." /> // Loader de contenido
+                <SectionLoader message="Cargando tablero de libretas..." />
             ) : (
-                <NotebookBoard notebooks={notebooks} onDelete={handleDelete} deletingId={deletingId} onEdit={(notebook) => setSelectedNotebook(notebook)} onAddNote={(notebook) => setSelectedNotebook(notebook)} onUpdateSize={handleUpdateSize} onTogglePin={handleTogglePin} onEditNote={handleEditNote} onDeleteNote={handleDeleteNote} />
+                <NotebookBoard notebooks={notebooks} deletingId={deletingId} unlockedNotesMap={unlockedMap} onDelete={handleDelete} onView={(notebook) => setSelectedNotebook(notebook)} onEdit={(notebook) => setSelectedNotebook(notebook)} onAddNote={(notebook) => setSelectedNotebook(notebook)} onUpdateSize={handleUpdateSize} onTogglePin={handleTogglePin} onRequestLockAction={(nb, mode) => setLockModal({ open: true, notebook: nb, mode })} onRelockSession={handleRelockSession} onEditNote={handleEditNote} onDeleteNote={handleDeleteNote} />
             )}
 
-            <NotebookDetailModal key={selectedNotebook?.id || "empty-modal"} notebook={selectedNotebook} isOpen={!!selectedNotebook} onClose={() => setSelectedNotebook(null)} onEditNote={handleEditNote} onDeleteNote={handleDeleteNote} />
+            <NotebookDetailModal key={selectedNotebook?.id || "empty-modal"} notebook={selectedNotebook} isOpen={Boolean(selectedNotebook)} onClose={() => setSelectedNotebook(null)} onEditNote={handleEditNote} onCreateNote={handleCreateNote} onDeleteNote={handleDeleteNote} />
+
+            <NotebookLockModal
+                isOpen={lockModal.open}
+                notebook={lockModal.notebook}
+                mode={lockModal.mode}
+                onLock={lockNotebook}
+                onUnlock={unlockNotebook}
+                isProcessing={isLocking || isUnlocking}
+                onClose={(unlockedNotebook) => {
+                    if (unlockedNotebook?.id) {
+                        if (unlockedNotebook.isLocked && Array.isArray(unlockedNotebook.notes)) {
+                            setUnlockedMap((prev) => ({
+                                ...prev,
+                                [unlockedNotebook.id]: {
+                                    notes: unlockedNotebook.notes,
+                                    unlockToken: unlockedNotebook.unlockToken,
+                                },
+                            }));
+                        } else if (!unlockedNotebook.isLocked) {
+                            handleRelockSession(unlockedNotebook.id);
+                        }
+                    }
+                    setLockModal({ open: false, notebook: null, mode: "lock" });
+                }}
+            />
         </div>
     );
 };

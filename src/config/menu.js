@@ -37,6 +37,14 @@ export const APP_MENU = [
         ],
     },
     {
+        id: "hr",
+        label: "Recursos Humanos",
+        children: [
+            { label: "Personal y Contratos", to: "/employees", isReady: true },
+            { label: "Remuneraciones", to: "/payrolls", isReady: true },
+        ],
+    },
+    {
         id: "organization",
         label: "Organización",
         children: [

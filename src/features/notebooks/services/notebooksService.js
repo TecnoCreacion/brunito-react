@@ -1,129 +1,86 @@
-import { apiClient } from "@/config/axios";
-import { notebookAdapter, notebooksAdapter } from "../adapters/notebookAdapter";
-
-const normalizeWith = (customWith) => {
-    // Null o undefined
-    if (customWith == null) return {};
-
-    // String: "user" -> { user: true }
-    if (typeof customWith === "string") {
-        return customWith.trim() ? { [customWith.trim()]: true } : {};
-    }
-
-    // Array: ["user", "roles"] -> { user: true, roles: true }
-    if (Array.isArray(customWith)) {
-        return customWith.reduce(
-            (acc, relation) => ({
-                ...acc,
-                ...normalizeWith(relation),
-            }),
-            {},
-        );
-    }
-
-    // Objetos
-    if (typeof customWith === "object") {
-        return Object.entries(customWith).reduce((acc, [key, value]) => {
-            if (!key.trim()) return acc;
-
-            // Normalizar relaciones anidadas
-            if (typeof value === "string" || Array.isArray(value)) {
-                acc[key] = normalizeWith(value);
-            } else {
-                acc[key] = value;
-            }
-
-            return acc;
-        }, {});
-    }
-
-    return {};
-};
+import { notebooksApi } from "../api/notebooksApi";
+import { notebookAdapter } from "../adapters/notebookAdapter";
+import { notebookNoteAdapter } from "../adapters/notebookNoteAdapter";
 
 export const notebooksService = {
-    /**
-     * Obtiene libretas permitiendo filtros personalizados sin exponer la estructura de la API a la UI.
-     * @param {Object} customParams - Filtros o parámetros enviados desde el hook/page.
-     */
-    getAll: async (customParams = {}) => {
-        // 🚀 PROTECCIÓN CONTRA NULL: Si customParams es null, usa {}
-        const safeParams = customParams ?? {};
-        const customWith = normalizeWith(safeParams.with);
-
-        // 🚀 ARQUITECTURA: El servicio construye el payload final protegiendo a la Page de conocer Laravel
-        const payload = {
-            ...safeParams,
-
-            with: {
-                notes: {
-                    orderBy: {
-                        order: "ASC",
-                    },
-                },
-                ...customWith,
-            },
-        };
-
-        const response = await apiClient.post("/notebooks/search", payload);
-
-        return notebooksAdapter(response.data.data);
+    async getNotebooks(filters = {}) {
+        const { data } = await notebooksApi.getAll(filters);
+        return notebookAdapter.toFrontendList(data);
     },
 
-    getById: async (id) => {
-        const response = await apiClient.get(`/notebooks/${id}`, {
-            params: {
-                with: ["notes"],
-            },
+    async getNotebookById(id) {
+        const { data } = await notebooksApi.getById(id);
+        return notebookAdapter.toFrontend(data);
+    },
+
+    async createNotebook(formData) {
+        const payload = notebookAdapter.toBackend(formData);
+        const { data } = await notebooksApi.create(payload);
+        return notebookAdapter.toFrontend(data);
+    },
+
+    async updateNotebook(id, formData) {
+        const payload = notebookAdapter.toBackend(formData);
+        const { data } = await notebooksApi.update(id, payload);
+        return notebookAdapter.toFrontend(data);
+    },
+
+    async deleteNotebook(id) {
+        const { data } = await notebooksApi.delete(id);
+        return data?.data ?? data;
+    },
+
+    async reorderNotebooks(items) {
+        const { data } = await notebooksApi.reorder(items);
+        return data?.data ?? data;
+    },
+
+    async togglePin(id, isPinned) {
+        const { data } = await notebooksApi.togglePin(id, { is_pinned: Boolean(isPinned) });
+        return notebookAdapter.toFrontend(data);
+    },
+
+    async getTrashedNotebooks(filters = {}) {
+        const { data } = await notebooksApi.getTrashed(filters);
+        return notebookAdapter.toFrontendList(data);
+    },
+
+    async restoreNotebook(id) {
+        const { data } = await notebooksApi.restore(id);
+        return notebookAdapter.toFrontend(data);
+    },
+
+    async lockNotebook(id, { password, passwordConfirmation }) {
+        const { data } = await notebooksApi.lock(id, {
+            password,
+            password_confirmation: passwordConfirmation,
         });
-
-        return notebookAdapter(response.data.data);
+        return notebookAdapter.toFrontend(data);
     },
 
-    create: async (payload) => {
-        const response = await apiClient.post("/notebooks", payload);
-
-        return notebookAdapter(response.data.data);
-    },
-
-    update: async (id, payload) => {
-        const response = await apiClient.put(`/notebooks/${id}`, payload);
-
-        return notebookAdapter(response.data.data);
-    },
-
-    delete: async (id) => {
-        const response = await apiClient.delete(`/notebooks/${id}`);
-
-        return notebookAdapter(response.data.data);
-    },
-
-    getTrashed: async (userId) => {
-        const response = await apiClient.post(`/notebooks/search`, {
-            with: ["notes", "user"],
-            where: { user_id: userId },
-            only_trashed: true,
+    async unlockNotebook(id, { password, permanent = false }) {
+        const { data } = await notebooksApi.unlock(id, {
+            password,
+            permanent: Boolean(permanent),
         });
-
-        return response.data.data;
+        return notebookAdapter.toFrontend(data);
     },
 
-    restore: async (id) => {
-        const response = await apiClient.post(`/notebooks/${id}/restore`);
-
-        return response.data.data;
+    // Subdominio Notas
+    async createNote(notebookId, formData, unlockToken = null) {
+        const payload = notebookNoteAdapter.toBackend(formData);
+        const { data } = await notebooksApi.createNote(notebookId, payload, unlockToken);
+        return notebookNoteAdapter.toFrontend(data);
     },
 
-    reorderNotebooks: async (payload) => {
-        const response = await apiClient.put("/notebooks/reorder", { order: payload });
-
-        return response.data.data;
+    async updateNote(notebookId, noteId, formData, unlockToken = null) {
+        const payload = notebookNoteAdapter.toBackend(formData);
+        const { data } = await notebooksApi.updateNote(notebookId, noteId, payload, unlockToken);
+        return notebookNoteAdapter.toFrontend(data);
     },
 
-    togglePin: async (id, isPinned) => {
-        const response = await apiClient.patch(`/notebooks/${id}/pin`, {
-            is_pinned: isPinned,
-        });
-
-        return notebookAdapter(response.data);
+    async deleteNote(notebookId, noteId) {
+        const { data } = await notebooksApi.deleteNote(notebookId, noteId);
+        return data?.data ?? data;
     },
 };

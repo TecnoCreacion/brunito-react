@@ -6,9 +6,9 @@ export const useCreateNotebookMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (payload) => notebooksService.create(payload),
+        mutationFn: (payload) => notebooksService.createNotebook(payload),
         onSuccess: () => {
-            return queryClient.invalidateQueries({ queryKey: notebooksKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: notebooksKeys.lists() });
         },
     });
 };

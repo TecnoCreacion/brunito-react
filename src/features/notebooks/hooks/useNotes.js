@@ -3,7 +3,6 @@ import { useUpdateNoteMutation } from "../mutations/useUpdateNoteMutation";
 import { useDeleteNoteMutation } from "../mutations/useDeleteNoteMutation";
 
 export const useNotes = () => {
-    // 1. Extraemos las mutaciones necesarias para el dominio de Notas
     const { mutateAsync: createNote, isPending: isCreatingNote } = useCreateNoteMutation();
     const { mutateAsync: updateNote, isPending: isUpdatingNote } = useUpdateNoteMutation();
     const { mutateAsync: deleteNote, isPending: isDeletingNote } = useDeleteNoteMutation();
@@ -15,5 +14,6 @@ export const useNotes = () => {
         isCreatingNote,
         isUpdatingNote,
         isDeletingNote,
+        isSavingNote: isCreatingNote || isUpdatingNote,
     };
 };

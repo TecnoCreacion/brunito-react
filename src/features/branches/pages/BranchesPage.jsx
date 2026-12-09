@@ -54,7 +54,7 @@ export const BranchesPage = () => {
     }
 
     return (
-        <div className="container-xl py-3">
+        <div className="container-fluid py-3">
             <PageHeader
                 title="Tiendas y Sucursales"
                 subtitle="Administra la Casa Matriz, sedes operativas y equipos asignados por sucursal"

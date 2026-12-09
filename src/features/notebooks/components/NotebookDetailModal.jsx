@@ -1,36 +1,53 @@
-import { useState } from "react";
-import { IconPlus, IconDeviceFloppy } from "@tabler/icons-react";
-import { useNotebookQuery } from "../queries/useNotebooksQuery";
-// 🚀 ARQUITECTURA: Consumimos la capa 3 (Hooks orquestadores) en lugar de mutaciones sueltas
+import { useEffect, useState } from "react";
+import { Modal } from "@/shared/components/Modal";
+import { Button } from "@/shared/components/Button";
+import { IconDeviceFloppy, IconLockOpen, IconPlus } from "@tabler/icons-react";
+import { useNotebookDetailQuery } from "../queries/useNotebookDetailQuery";
 import { useNotebooks } from "../hooks/useNotebooks";
 import { useNotes } from "../hooks/useNotes";
-import { NoteListItem } from "./NoteListItem"; // 🚀 COMPOSICIÓN: Reutilizamos el componente corporativo
+import { NoteListItem } from "./NoteListItem";
+import { INITIAL_NOTE_FORM } from "../models/notebookNoteModel";
 
-export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
-    // 1. Estados locales para la edición del Notebook (Padre)
+export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, onEditNote, onDeleteNote }) => {
     const [title, setTitle] = useState(notebook?.title || "");
     const [description, setDescription] = useState(notebook?.description || "");
+    const [sessionNotes, setSessionNotes] = useState(notebook?.notes || []);
 
-    // 2. Estados locales para la experiencia de creación de la Nota (Hijo)
     const [isAddingNote, setIsAddingNote] = useState(false);
-    const [newNoteTitle, setNewNoteTitle] = useState("");
-    const [newNoteContent, setNewNoteContent] = useState("");
+    const [newNoteTitle, setNewNoteTitle] = useState(INITIAL_NOTE_FORM.title);
+    const [newNoteContent, setNewNoteContent] = useState(INITIAL_NOTE_FORM.content);
 
-    // 3. Integración con TanStack Query (Capa 3 y 4)
-    const { data: notebookDetail, isLoading: isLoadingDetail } = useNotebookQuery(notebook?.id);
-    const notes = notebookDetail?.notes || []; // 🛡️ Protección defensiva
+    const isLockedSession = Boolean(notebook?.isLocked);
 
-    // 🚀 Obtenemos acciones limpias desde los Hooks de Feature
+    // Solo consultamos el detalle remoto cuando la libreta NO está bloqueada;
+    // si está bloqueada, usamos las notas ya desencriptadas en sesión dentro de `notebook.notes`.
+    const { data: notebookDetail, isLoading: isLoadingDetail } = useNotebookDetailQuery(notebook?.id, {
+        enabled: isOpen && Boolean(notebook?.id) && !isLockedSession,
+    });
+
     const { updateNotebook, isUpdating } = useNotebooks();
     const { createNote, isCreatingNote, updateNote, deleteNote } = useNotes();
 
+    useEffect(() => {
+        if (!notebook) return;
+        setTitle(notebook.title || "");
+        setDescription(notebook.description || "");
+        setSessionNotes(notebook.notes || []);
+        setIsAddingNote(false);
+        setNewNoteTitle(INITIAL_NOTE_FORM.title);
+        setNewNoteContent(INITIAL_NOTE_FORM.content);
+    }, [notebook?.id]);
+
     if (!isOpen || !notebook) return null;
 
-    // ==========================================
-    // HANDLERS (Delegación a Capa 4)
-    // ==========================================
-    const handleSaveNotebook = () => {
-        updateNotebook({
+    const notes = isLockedSession ? sessionNotes : (notebookDetail?.notes ?? notebook.notes ?? []);
+    const isBusy = isUpdating || isCreatingNote;
+
+    const handleSaveNotebook = async (e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+
+        await updateNotebook({
             id: notebook.id,
             data: { title, description },
         });
@@ -38,20 +55,19 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
 
     const handleAddNote = async (e) => {
         e.preventDefault();
-        if (!newNoteContent.trim() && !newNoteTitle.trim()) return;
+        if (!newNoteTitle.trim() && !newNoteContent.trim()) return;
+
+        const payload = { title: newNoteTitle, content: newNoteContent };
 
         try {
-            await createNote({
-                notebookId: notebook.id,
-                payload: {
-                    notebook_id: notebook.id,
-                    title: newNoteTitle,
-                    content: newNoteContent,
-                },
-            });
-            // Limpiamos y cerramos el formulario al tener éxito
-            setNewNoteTitle("");
-            setNewNoteContent("");
+            const created = onCreateNote ? await onCreateNote(notebook.id, payload) : await createNote({ notebookId: notebook.id, payload });
+
+            if (isLockedSession && created) {
+                setSessionNotes((prev) => [...prev, created]);
+            }
+
+            setNewNoteTitle(INITIAL_NOTE_FORM.title);
+            setNewNoteContent(INITIAL_NOTE_FORM.content);
             setIsAddingNote(false);
         } catch (error) {
             console.error("Error al crear la nota", error);
@@ -59,20 +75,30 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
     };
 
     const handleCancelAddNote = () => {
-        setNewNoteTitle("");
-        setNewNoteContent("");
+        setNewNoteTitle(INITIAL_NOTE_FORM.title);
+        setNewNoteContent(INITIAL_NOTE_FORM.content);
         setIsAddingNote(false);
     };
 
-    // 🚀 LÓGICA DE NEGOCIO VISUAL: Devuelve Promise para que NoteListItem controle sus Spinners
     const handleEditNote = async (updatedNote) => {
         try {
-            await updateNote({
-                notebookId: notebook.id,
-                noteId: updatedNote.id,
-                payload: { title: updatedNote.title, content: updatedNote.content },
-            });
-            return true;
+            const ok = onEditNote
+                ? await onEditNote(notebook.id, updatedNote)
+                : Boolean(
+                      await updateNote({
+                          notebookId: notebook.id,
+                          noteId: updatedNote.id,
+                          payload: {
+                              title: updatedNote.title,
+                              content: updatedNote.content,
+                          },
+                      }),
+                  );
+
+            if (ok && isLockedSession) {
+                setSessionNotes((prev) => prev.map((n) => (n.id === updatedNote.id ? updatedNote : n)));
+            }
+            return ok;
         } catch (error) {
             console.error("Error al actualizar la nota", error);
             return false;
@@ -81,8 +107,19 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
 
     const handleDeleteNote = async (noteToDelete) => {
         try {
-            await deleteNote({ notebookId: notebook.id, noteId: noteToDelete.id });
-            return true;
+            const ok = onDeleteNote
+                ? await onDeleteNote(notebook.id, noteToDelete.id)
+                : Boolean(
+                      await deleteNote({
+                          notebookId: notebook.id,
+                          noteId: noteToDelete.id,
+                      }),
+                  );
+
+            if (ok && isLockedSession) {
+                setSessionNotes((prev) => prev.filter((n) => n.id !== noteToDelete.id));
+            }
+            return ok;
         } catch (error) {
             console.error("Error al eliminar la nota", error);
             return false;
@@ -90,102 +127,96 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose }) => {
     };
 
     return (
-        <>
-            <div className="modal-backdrop fade show" style={{ zIndex: 1040 }}></div>
+        <Modal isOpen={isOpen} onClose={onClose} size="lg" scrollable disableClose={isBusy}>
+            <Modal.Header className="bg-light">
+                <h5 className="modal-title fw-bold d-flex align-items-center gap-2 mb-0">
+                    <span className={`badge bg-${notebook.colorTheme === "white-blank" ? "secondary" : "warning"}`}>{(notebook.size || "md").toUpperCase()}</span>
+                    <span>Detalles de la Libreta</span>
+                    {isLockedSession && (
+                        <span className="badge bg-success-lt text-success d-inline-flex align-items-center gap-1">
+                            <IconLockOpen size={13} />
+                            <span>Desbloqueada en sesión</span>
+                        </span>
+                    )}
+                </h5>
+            </Modal.Header>
 
-            <div className="modal modal-blur fade show d-block" tabIndex="-1" role="dialog" style={{ zIndex: 1050 }}>
-                <div className="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable" role="document">
-                    <div className="modal-content shadow-lg border-0">
-                        {/* Cabecera */}
-                        <div className="modal-header bg-light">
-                            <h5 className="modal-title font-weight-bold d-flex align-items-center gap-2">
-                                <span className={`badge bg-${notebook.colorTheme === "white-blank" ? "secondary" : "warning"}`}>{notebook.size?.toUpperCase()}</span>
-                                Detalles de la Libreta
-                            </h5>
-                            <button type="button" className="btn-close" onClick={onClose} aria-label="Cerrar"></button>
-                        </div>
+            <Modal.Body className="p-4">
+                <div className="row g-4">
+                    {/* Columna Izquierda: Configuración de la Libreta */}
+                    <div className="col-md-5 border-end-md">
+                        <form onSubmit={handleSaveNotebook}>
+                            <h4 className="mb-3 text-muted text-uppercase" style={{ fontSize: "0.8rem", letterSpacing: "1px" }}>
+                                Configuración
+                            </h4>
 
-                        <div className="modal-body p-4">
-                            <div className="row g-4 h-100">
-                                {/* Columna Izquierda: Detalles del Notebook */}
-                                <div className="col-md-5 border-end">
-                                    <h4 className="mb-3 text-muted" style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "1px" }}>
-                                        Configuración
-                                    </h4>
-                                    <div className="mb-3">
-                                        <label className="form-label">Título de la Libreta</label>
-                                        <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Tareas de la semana" />
-                                    </div>
-                                    <div className="mb-3">
-                                        <label className="form-label">Descripción</label>
-                                        <textarea className="form-control" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Añade un contexto a esta libreta..."></textarea>
-                                    </div>
-                                    <button className="btn btn-primary w-100 d-flex justify-content-center align-items-center gap-2" onClick={handleSaveNotebook} disabled={isUpdating}>
-                                        {isUpdating ? <span className="spinner-border spinner-border-sm" role="status"></span> : <IconDeviceFloppy size={18} />}
-                                        {isUpdating ? "Guardando..." : "Guardar Cambios"}
-                                    </button>
-                                </div>
-
-                                {/* Columna Derecha: Listado de Notas */}
-                                <div className="col-md-7 d-flex flex-column">
-                                    <h4 className="mb-3 text-muted" style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "1px" }}>
-                                        Notas ({notes.length})
-                                    </h4>
-
-                                    {/* 🚀 FORMULARIO AMIGABLE PARA NUEVA NOTA (Capa 10: Formularios)[cite: 7] */}
-                                    {!isAddingNote ? (
-                                        <button className="btn btn-outline-primary w-100 mb-3 border-dashed d-flex justify-content-center align-items-center gap-2 py-3" onClick={() => setIsAddingNote(true)}>
-                                            <IconPlus size={20} stroke={2} />
-                                            <span>Agregar nueva nota</span>
-                                        </button>
-                                    ) : (
-                                        <div className="card shadow-sm border-primary mb-3">
-                                            <div className="card-body p-3">
-                                                <input type="text" className="form-control fw-bold border-0 px-1 mb-2 fs-5" placeholder="Título de la nota..." value={newNoteTitle} onChange={(e) => setNewNoteTitle(e.target.value)} disabled={isCreatingNote} autoFocus />
-                                                <textarea className="form-control border-0 px-1 text-muted hide-scrollbar" rows="3" placeholder="Escribe los detalles aquí..." value={newNoteContent} onChange={(e) => setNewNoteContent(e.target.value)} disabled={isCreatingNote} style={{ resize: "none" }}></textarea>
-                                            </div>
-                                            <div className="card-footer bg-transparent border-top-0 d-flex justify-content-end gap-2 pt-0 pb-3 px-3">
-                                                <button className="btn btn-ghost-secondary btn-sm" onClick={handleCancelAddNote} disabled={isCreatingNote}>
-                                                    Cancelar
-                                                </button>
-                                                <button className="btn btn-primary btn-sm d-flex align-items-center gap-1" onClick={handleAddNote} disabled={isCreatingNote || (!newNoteTitle.trim() && !newNoteContent.trim())}>
-                                                    {isCreatingNote ? <span className="spinner-border spinner-border-sm"></span> : <IconDeviceFloppy size={16} />}
-                                                    Guardar Nota
-                                                </button>
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* 🚀 REUTILIZACIÓN (Capa 9): Listado de Notas Renderizadas con nuestro Componente Corporativo[cite: 7] */}
-                                    <div className="d-flex flex-column gap-2" style={{ overflowY: "auto", flexGrow: 1, paddingRight: "5px" }}>
-                                        {isLoadingDetail ? (
-                                            <div className="p-5 text-center text-muted">
-                                                <span className="spinner-border spinner-border-sm mb-2"></span>
-                                                <p className="small mb-0">Cargando detalles...</p>
-                                            </div>
-                                        ) : notes.length === 0 && !isAddingNote ? (
-                                            <div className="p-5 text-center text-muted border rounded border-dashed">Esta libreta está vacía. ¡Agrega tu primera nota!</div>
-                                        ) : (
-                                            notes.map((note, index) => (
-                                                <NoteListItem
-                                                    key={note.id}
-                                                    note={note}
-                                                    isFirst={index === 0}
-                                                    isLast={index === notes.length - 1}
-                                                    disabled={isCreatingNote} // Se opacan si se está creando una nueva por encima
-                                                    onEdit={handleEditNote} // 🚀 El componente maneja internamente sus botones y spinners
-                                                    onDelete={handleDeleteNote}
-                                                    // Opcional: onMoveUp / onMoveDown si en el modal permites reordenar.
-                                                />
-                                            ))
-                                        )}
-                                    </div>
-                                </div>
+                            <div className="mb-3">
+                                <label className="form-label required">Título de la Libreta</label>
+                                <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ej: Tareas de la semana" disabled={isBusy} required />
                             </div>
+
+                            <div className="mb-3">
+                                <label className="form-label">Descripción</label>
+                                <textarea className="form-control" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Añade un contexto a esta libreta..." disabled={isBusy} />
+                            </div>
+
+                            <Button type="submit" variant="primary" loading={isUpdating} disabled={isCreatingNote || !title.trim()} className="w-100 d-flex justify-content-center align-items-center gap-2">
+                                {!isUpdating && <IconDeviceFloppy size={18} />}
+                                <span>{isUpdating ? "Guardando..." : "Guardar Cambios"}</span>
+                            </Button>
+                        </form>
+                    </div>
+
+                    {/* Columna Derecha: Listado de Notas */}
+                    <div className="col-md-7 d-flex flex-column">
+                        <h4 className="mb-3 text-muted text-uppercase" style={{ fontSize: "0.8rem", letterSpacing: "1px" }}>
+                            Notas ({notes.length})
+                        </h4>
+
+                        {!isAddingNote ? (
+                            <button type="button" className="btn btn-outline-primary w-100 mb-3 border-dashed d-flex justify-content-center align-items-center gap-2 py-2" onClick={() => setIsAddingNote(true)} disabled={isBusy}>
+                                <IconPlus size={18} stroke={2} />
+                                <span>Agregar nueva nota</span>
+                            </button>
+                        ) : (
+                            <form onSubmit={handleAddNote} className="card shadow-sm border-primary mb-3">
+                                <div className="card-body p-3">
+                                    <input type="text" className="form-control fw-bold border-0 px-1 mb-2 fs-5" placeholder="Título de la nota..." value={newNoteTitle} onChange={(e) => setNewNoteTitle(e.target.value)} disabled={isCreatingNote} autoFocus />
+                                    <textarea className="form-control border-0 px-1 text-muted hide-scrollbar" rows="3" placeholder="Escribe los detalles aquí..." value={newNoteContent} onChange={(e) => setNewNoteContent(e.target.value)} disabled={isCreatingNote} style={{ resize: "none" }} />
+                                </div>
+                                <div className="card-footer bg-transparent border-top-0 d-flex justify-content-end gap-2 pt-0 pb-3 px-3">
+                                    <Button type="button" variant="ghost-secondary" size="sm" onClick={handleCancelAddNote} disabled={isCreatingNote}>
+                                        Cancelar
+                                    </Button>
+                                    <Button type="submit" variant="primary" size="sm" loading={isCreatingNote} disabled={!newNoteTitle.trim() && !newNoteContent.trim()} className="d-flex align-items-center gap-1">
+                                        {!isCreatingNote && <IconDeviceFloppy size={16} />}
+                                        <span>Guardar Nota</span>
+                                    </Button>
+                                </div>
+                            </form>
+                        )}
+
+                        <div className="d-flex flex-column gap-2" style={{ overflowY: "auto", flexGrow: 1, paddingRight: "4px" }}>
+                            {!isLockedSession && isLoadingDetail ? (
+                                <div className="p-5 text-center text-muted">
+                                    <span className="spinner-border spinner-border-sm mb-2" />
+                                    <p className="small mb-0">Cargando detalles...</p>
+                                </div>
+                            ) : notes.length === 0 && !isAddingNote ? (
+                                <div className="p-5 text-center text-muted border rounded border-dashed">Esta libreta está vacía. ¡Agrega tu primera nota!</div>
+                            ) : (
+                                notes.map((note, index) => <NoteListItem key={note.id} note={note} isFirst={index === 0} isLast={index === notes.length - 1} disabled={isCreatingNote} onEdit={handleEditNote} onDelete={handleDeleteNote} />)
+                            )}
                         </div>
                     </div>
                 </div>
-            </div>
-        </>
+            </Modal.Body>
+
+            <Modal.Footer className="justify-content-end">
+                <Button type="button" variant="secondary" onClick={onClose} disabled={isBusy}>
+                    Cerrar
+                </Button>
+            </Modal.Footer>
+        </Modal>
     );
 };

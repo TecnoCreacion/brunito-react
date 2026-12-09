@@ -1,11 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { notebooksService } from "../services/notebooksService";
 import { notebooksKeys } from "./notebooksKeys";
+import { notebooksService } from "../services/notebooksService";
 
-export const useTrashedNotebooksQuery = ({ userId = null, enabled = false } = {}) => {
+export const useTrashedNotebooksQuery = ({ userId, enabled = false } = {}) => {
+    const filters = {
+        with: "user",
+        ...(userId ? { where: { user_id: userId } } : {}),
+    };
+
     return useQuery({
         queryKey: notebooksKeys.trashed(userId),
-        queryFn: () => notebooksService.getTrashed(userId),
-        enabled: enabled && !!userId, // Solo consulta a Laravel cuando el usuario abre la papelera
+        queryFn: () => notebooksService.getTrashedNotebooks(filters),
+        enabled: Boolean(userId && enabled),
     });
 };
