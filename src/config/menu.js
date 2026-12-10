@@ -22,7 +22,7 @@ export const APP_MENU = [
         label: "Finanzas",
         children: [
             { label: "Control de Gastos", to: "/expenses", isReady: true },
-            { label: "Deudas y Cuotas", to: "/debts", isReady: false },
+            { label: "Deudas y Cuotas", to: "/debts", isReady: true, badge: "Beta", badgeVariant: "azure" },
             { label: "Cuentas y Tarjetas", to: "/accounts", isReady: false },
             { label: "Bancos", to: "/banks", isReady: false },
         ],
@@ -31,7 +31,7 @@ export const APP_MENU = [
         id: "commerce",
         label: "Catálogo",
         children: [
-            { label: "Productos y Precios", to: "/products", isReady: true },
+            { label: "Productos y Precios", to: "/products", isReady: true, badge: "Alfa", badgeVariant: "purple" },
             { label: "Promociones", to: "/promotions", isReady: false },
             { label: "Biblioteca y Contenidos", to: "/libraries", isReady: false },
         ],

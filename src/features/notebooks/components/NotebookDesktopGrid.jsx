@@ -5,9 +5,8 @@ const SIZES = ["sm", "md", "lg", "xl"];
 const DRAG_THRESHOLD = 150;
 
 export const NotebookDesktopGrid = (props) => {
-    const { notebooks = [], onUpdateSize } = props;
+    const { notebooks = [], onUpdateSize, unlockedNotesMap = {} } = props;
 
-    // 🚀 ESTADO EXCLUSIVO DE ESCRITORIO: El móvil no necesita saber sobre drag & drop
     const [dragState, setDragState] = useState({
         isDragging: false,
         notebookId: null,
@@ -106,12 +105,10 @@ export const NotebookDesktopGrid = (props) => {
         };
     }, [dragState.isDragging, handleDragMove, handleDragEnd]);
 
-    // Separar libretas
     const pinnedNotebook = notebooks.find((n) => n.isPinned);
     const unpinnedNotebooks = notebooks.filter((n) => !n.isPinned);
 
-    // 🚀 LÓGICA DE COMPOSICIÓN: Inyectamos props de drag a la tarjeta reutilizable
-    const renderDraggableCard = (notebook) => {
+    const renderDraggableCard = (notebook, indexInUnpinned = 0) => {
         const isBeingDragged = dragState.isDragging && dragState.notebookId === notebook.id;
         const activeSizeIndex = isBeingDragged ? dragState.currentSizeIndex : SIZES.indexOf(notebook.size || "md");
         const activeSize = SIZES[activeSizeIndex];
@@ -119,6 +116,9 @@ export const NotebookDesktopGrid = (props) => {
         const cardProps = {
             ...props,
             notebook,
+            unlockedNotes: unlockedNotesMap?.[notebook.id]?.notes ?? null,
+            isFirstInBoard: notebook.isPinned || indexInUnpinned === 0,
+            isLastInBoard: notebook.isPinned || indexInUnpinned === unpinnedNotebooks.length - 1,
             isBeingDragged,
             dragDirection: dragState.direction,
             onDragStart: handleDragStart,
@@ -135,7 +135,6 @@ export const NotebookDesktopGrid = (props) => {
         );
     };
 
-    // Renderizado del Layout de Escritorio
     if (pinnedNotebook) {
         const isDraggingPinned = dragState.isDragging && dragState.notebookId === pinnedNotebook.id;
         const activePinnedSizeIndex = isDraggingPinned ? dragState.currentSizeIndex : SIZES.indexOf(pinnedNotebook.size || "md");
@@ -147,11 +146,11 @@ export const NotebookDesktopGrid = (props) => {
                     {renderDraggableCard(pinnedNotebook)}
                 </div>
                 <div className={`${getOppositeSizeClass(activePinnedSize)} transition-base`} style={{ transition: isDraggingPinned ? "none" : "width 0.3s ease" }}>
-                    <div className="row g-4 align-items-stretch h-100 align-content-start">{unpinnedNotebooks.map(renderDraggableCard)}</div>
+                    <div className="row g-4 align-items-stretch h-100 align-content-start">{unpinnedNotebooks.map((nb, idx) => renderDraggableCard(nb, idx))}</div>
                 </div>
             </div>
         );
     }
 
-    return <div className="row g-4 align-items-stretch">{unpinnedNotebooks.map(renderDraggableCard)}</div>;
+    return <div className="row g-4 align-items-stretch">{unpinnedNotebooks.map((nb, idx) => renderDraggableCard(nb, idx))}</div>;
 };

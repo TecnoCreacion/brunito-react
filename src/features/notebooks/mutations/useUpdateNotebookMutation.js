@@ -6,7 +6,7 @@ export const useUpdateNotebookMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ notebookId, noteId, payload, unlockToken = null }) => notebooksService.updateNote(notebookId, noteId, payload, unlockToken),
+        mutationFn: ({ notebookId, payload, unlockToken = null }) => notebooksService.updateNotebook(notebookId, payload, unlockToken),
         onSuccess: (_, { id }) => {
             queryClient.invalidateQueries({ queryKey: notebooksKeys.lists() });
             queryClient.invalidateQueries({ queryKey: notebooksKeys.detail(id) });

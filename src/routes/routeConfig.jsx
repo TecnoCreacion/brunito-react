@@ -15,6 +15,7 @@ import { branchesRoutes } from "@/features/branches";
 import { productsRoutes } from "@/features/products";
 import { employeesRoutes } from "@/features/employees";
 import { payrollsRoutes } from "@/features/payrolls";
+import { debtsRoutes } from "@/features/debts";
 
 export const routeConfig = [
     {
@@ -34,6 +35,7 @@ export const routeConfig = [
                     ...productsRoutes, // Gestor de productos
                     ...employeesRoutes, // Gestor de trabajadores
                     ...payrollsRoutes, // Entrega de informes de remuneraciones
+                    ...debtsRoutes, // Gestor de deudas
                 ],
             },
         ],

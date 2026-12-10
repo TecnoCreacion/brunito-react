@@ -6,6 +6,29 @@ import { Avatar } from "@/shared/components/Avatar/Avatar";
 import { APP_MENU } from "@/config/menu";
 import "./AppNavbar.css";
 
+const resolveMenuBadge = (item) => {
+    if (!item.isReady) {
+        return {
+            text: item.badge || "Pronto",
+            variant: item.badgeVariant || "secondary",
+        };
+    }
+
+    if (!item.badge) return null;
+
+    if (typeof item.badge === "object") {
+        return {
+            text: item.badge.text,
+            variant: item.badge.variant || "azure",
+        };
+    }
+
+    return {
+        text: item.badge,
+        variant: item.badgeVariant || "azure",
+    };
+};
+
 export const AppNavbar = ({ notificationsState = {} }) => {
     const { user, logout } = useAuth();
     const location = useLocation();
@@ -39,6 +62,17 @@ export const AppNavbar = ({ notificationsState = {} }) => {
     const handleLogout = () => {
         closeAllMenus();
         logout();
+    };
+
+    const renderBadge = (item) => {
+        const badgeMeta = resolveMenuBadge(item);
+        if (!badgeMeta?.text) return null;
+
+        return (
+            <span className={`badge bg-${badgeMeta.variant}-lt text-${badgeMeta.variant} ms-2`} style={{ fontSize: "0.65rem" }}>
+                {badgeMeta.text}
+            </span>
+        );
     };
 
     return (
@@ -102,19 +136,16 @@ export const AppNavbar = ({ notificationsState = {} }) => {
                                                 {item.children.map((child) => (
                                                     <Link key={child.to} className={`dropdown-item d-flex justify-content-between align-items-center ${isPathActive(child.to) ? "active" : ""} ${!child.isReady ? "text-muted" : ""}`} to={child.to} onClick={closeAllMenus}>
                                                         <span>{child.label}</span>
-                                                        {!child.isReady && (
-                                                            <span className="badge bg-secondary-lt ms-2" style={{ fontSize: "0.65rem" }}>
-                                                                Pronto
-                                                            </span>
-                                                        )}
+                                                        {renderBadge(child)}
                                                     </Link>
                                                 ))}
                                             </div>
                                         </li>
                                     ) : (
                                         <li key={item.id} className={`nav-item ${isPathActive(item.to) ? "active" : ""}`}>
-                                            <Link className="nav-link" to={item.to} onClick={closeAllMenus}>
+                                            <Link className={`nav-link d-flex align-items-center ${!item.isReady ? "text-muted" : ""}`} to={item.to} onClick={closeAllMenus}>
                                                 <span className="nav-link-title">{item.label}</span>
+                                                {renderBadge(item)}
                                             </Link>
                                         </li>
                                     ),

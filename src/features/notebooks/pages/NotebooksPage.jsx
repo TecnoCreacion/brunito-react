@@ -27,7 +27,7 @@ export const NotebooksPage = () => {
     const [lockModal, setLockModal] = useState({ open: false, notebook: null, mode: "lock" });
     const [unlockedMap, setUnlockedMap] = useState({});
 
-    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, lockNotebook, unlockNotebook, isCreating, isLocking, isUnlocking, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebooks({
+    const { notebooks, isLoading, isError, createNotebook, deleteNotebook, updateNotebook, togglePin, handleReorder, lockNotebook, unlockNotebook, isCreating, isLocking, isUnlocking, trashedNotebooks, isTrashed, isTrashedError, restoreNotebook } = useNotebooks({
         userId,
         enableTrashed: isTrashOpen,
     });
@@ -66,8 +66,8 @@ export const NotebooksPage = () => {
         }
     };
 
-    const handleUpdateSize = (notebookId, newData) => {
-        updateNotebook({ id: notebookId, data: newData });
+    const handleUpdateSize = (notebookId, payload) => {
+        updateNotebook({ notebookId, payload });
     };
 
     const handleTogglePin = (id, isPinned) => {
@@ -181,10 +181,34 @@ export const NotebooksPage = () => {
             {isLoading ? (
                 <SectionLoader message="Cargando tablero de libretas..." />
             ) : (
-                <NotebookBoard notebooks={notebooks} deletingId={deletingId} unlockedNotesMap={unlockedMap} onDelete={handleDelete} onView={(notebook) => setSelectedNotebook(notebook)} onEdit={(notebook) => setSelectedNotebook(notebook)} onAddNote={(notebook) => setSelectedNotebook(notebook)} onUpdateSize={handleUpdateSize} onTogglePin={handleTogglePin} onRequestLockAction={(nb, mode) => setLockModal({ open: true, notebook: nb, mode })} onRelockSession={handleRelockSession} onEditNote={handleEditNote} onDeleteNote={handleDeleteNote} />
+                <NotebookBoard
+                    notebooks={notebooks} // Lista de cuadernos
+                    deletingId={deletingId}
+                    unlockedNotesMap={unlockedMap}
+                    onDelete={handleDelete}
+                    onView={(notebook) => setSelectedNotebook(notebook)}
+                    onEdit={(notebook) => setSelectedNotebook(notebook)}
+                    onAddNote={(notebook) => setSelectedNotebook(notebook)}
+                    onUpdateSize={handleUpdateSize}
+                    onReorder={handleReorder}
+                    onTogglePin={handleTogglePin}
+                    onRequestLockAction={(nb, mode) => setLockModal({ open: true, notebook: nb, mode })}
+                    onRelockSession={handleRelockSession}
+                    onEditNote={handleEditNote}
+                    onDeleteNote={handleDeleteNote}
+                />
             )}
 
-            <NotebookDetailModal key={selectedNotebook?.id || "empty-modal"} notebook={selectedNotebook} isOpen={Boolean(selectedNotebook)} onClose={() => setSelectedNotebook(null)} onEditNote={handleEditNote} onCreateNote={handleCreateNote} onDeleteNote={handleDeleteNote} />
+            <NotebookDetailModal
+                key={selectedNotebook?.id || "empty-modal"} // identificador de referencia
+                notebook={selectedNotebook} // Detalles del notebook
+                isOpen={Boolean(selectedNotebook)}
+                onClose={() => setSelectedNotebook(null)}
+                onNotebookUpdated={(updatedNotebook) => setSelectedNotebook((prev) => (prev ? { ...prev, ...updatedNotebook } : prev))}
+                onEditNote={handleEditNote}
+                onCreateNote={handleCreateNote}
+                onDeleteNote={handleDeleteNote}
+            />
 
             <NotebookLockModal
                 isOpen={lockModal.open}

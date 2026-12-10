@@ -37,12 +37,20 @@ export const notebookAdapter = {
         return items.map((item) => notebookAdapter.toFrontend(item)).filter(Boolean);
     },
 
-    toBackend: (formData) => ({
-        ...(formData.title !== undefined ? { title: String(formData.title).trim() } : {}),
-        ...(formData.description !== undefined ? { description: formData.description ? String(formData.description).trim() : null } : {}),
-        ...(formData.colorTheme !== undefined || formData.color_theme !== undefined ? { color_theme: formData.colorTheme ?? formData.color_theme } : {}),
-        ...(formData.size !== undefined ? { size: formData.size } : {}),
-        ...(formData.position !== undefined ? { order: Number(formData.position) } : {}),
-        ...(formData.isPinned !== undefined ? { is_pinned: Boolean(formData.isPinned) } : {}),
-    }),
+    toBackend: (data = {}) => {
+        const payload = {};
+
+        if (data.title !== undefined) payload.title = String(data.title).trim();
+        if (data.description !== undefined) payload.description = data.description ? String(data.description).trim() : null;
+        if (data.colorTheme !== undefined || data.color_theme !== undefined) {
+            payload.color_theme = data.colorTheme ?? data.color_theme;
+        }
+        if (data.size !== undefined) payload.size = data.size;
+        if (data.position !== undefined) payload.order = Number(data.position);
+        if (data.isPinned !== undefined || data.is_pinned !== undefined) {
+            payload.is_pinned = Boolean(data.isPinned ?? data.is_pinned);
+        }
+
+        return payload;
+    },
 };

@@ -8,20 +8,23 @@ import { useNotes } from "../hooks/useNotes";
 import { NoteListItem } from "./NoteListItem";
 import { INITIAL_NOTE_FORM } from "../models/notebookNoteModel";
 
-export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, onEditNote, onDeleteNote }) => {
+export const NotebookDetailModal = ({ notebook, isOpen, onClose, onNotebookUpdated, onCreateNote, onEditNote, onDeleteNote }) => {
     const [title, setTitle] = useState(notebook?.title || "");
     const [description, setDescription] = useState(notebook?.description || "");
     const [sessionNotes, setSessionNotes] = useState(notebook?.notes || []);
 
     const [isAddingNote, setIsAddingNote] = useState(false);
+    const [isSubmittingNote, setIsSubmittingNote] = useState(false);
     const [newNoteTitle, setNewNoteTitle] = useState(INITIAL_NOTE_FORM.title);
     const [newNoteContent, setNewNoteContent] = useState(INITIAL_NOTE_FORM.content);
 
     const isLockedSession = Boolean(notebook?.isLocked);
 
-    // Solo consultamos el detalle remoto cuando la libreta NO está bloqueada;
-    // si está bloqueada, usamos las notas ya desencriptadas en sesión dentro de `notebook.notes`.
-    const { data: notebookDetail, isLoading: isLoadingDetail } = useNotebookDetailQuery(notebook?.id, {
+    const {
+        data: notebookDetail,
+        isLoading: isLoadingDetail,
+        refetch: refetchDetail,
+    } = useNotebookDetailQuery(notebook?.id, {
         enabled: isOpen && Boolean(notebook?.id) && !isLockedSession,
     });
 
@@ -34,23 +37,47 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
         setDescription(notebook.description || "");
         setSessionNotes(notebook.notes || []);
         setIsAddingNote(false);
+        setIsSubmittingNote(false);
         setNewNoteTitle(INITIAL_NOTE_FORM.title);
         setNewNoteContent(INITIAL_NOTE_FORM.content);
     }, [notebook?.id]);
 
+    // Sincroniza título/descripción si llega detalle remoto actualizado
+    useEffect(() => {
+        if (notebookDetail && !isUpdating) {
+            setTitle(notebookDetail.title ?? "");
+            setDescription(notebookDetail.description ?? "");
+        }
+    }, [notebookDetail?.id, notebookDetail?.title, notebookDetail?.description]);
+
     if (!isOpen || !notebook) return null;
 
     const notes = isLockedSession ? sessionNotes : (notebookDetail?.notes ?? notebook.notes ?? []);
-    const isBusy = isUpdating || isCreatingNote;
+    const isNoteSaving = isCreatingNote || isSubmittingNote;
+    const isBusy = isUpdating || isNoteSaving;
 
     const handleSaveNotebook = async (e) => {
         e.preventDefault();
-        if (!title.trim()) return;
+        const cleanTitle = title.trim();
+        if (!cleanTitle) return;
 
-        await updateNotebook({
-            id: notebook.id,
-            data: { title, description },
-        });
+        try {
+            const updated = await updateNotebook({
+                notebookId: notebook.id,
+                payload: {
+                    title: cleanTitle,
+                    description: description.trim(),
+                },
+            });
+
+            if (!isLockedSession) {
+                await refetchDetail();
+            }
+
+            onNotebookUpdated?.(updated || { ...notebook, title: cleanTitle, description: description.trim() });
+        } catch (error) {
+            console.error("Error al actualizar la libreta:", error);
+        }
     };
 
     const handleAddNote = async (e) => {
@@ -58,19 +85,25 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
         if (!newNoteTitle.trim() && !newNoteContent.trim()) return;
 
         const payload = { title: newNoteTitle, content: newNoteContent };
+        setIsSubmittingNote(true);
 
         try {
             const created = onCreateNote ? await onCreateNote(notebook.id, payload) : await createNote({ notebookId: notebook.id, payload });
 
             if (isLockedSession && created) {
                 setSessionNotes((prev) => [...prev, created]);
+            } else {
+                // Esperamos a que la lista remota se recargue antes de cerrar el formulario
+                await refetchDetail();
             }
 
             setNewNoteTitle(INITIAL_NOTE_FORM.title);
             setNewNoteContent(INITIAL_NOTE_FORM.content);
             setIsAddingNote(false);
         } catch (error) {
-            console.error("Error al crear la nota", error);
+            console.error("Error al crear la nota:", error);
+        } finally {
+            setIsSubmittingNote(false);
         }
     };
 
@@ -95,12 +128,16 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
                       }),
                   );
 
-            if (ok && isLockedSession) {
-                setSessionNotes((prev) => prev.map((n) => (n.id === updatedNote.id ? updatedNote : n)));
+            if (ok) {
+                if (isLockedSession) {
+                    setSessionNotes((prev) => prev.map((n) => (n.id === updatedNote.id ? updatedNote : n)));
+                } else {
+                    await refetchDetail();
+                }
             }
             return ok;
         } catch (error) {
-            console.error("Error al actualizar la nota", error);
+            console.error("Error al actualizar la nota:", error);
             return false;
         }
     };
@@ -116,12 +153,16 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
                       }),
                   );
 
-            if (ok && isLockedSession) {
-                setSessionNotes((prev) => prev.filter((n) => n.id !== noteToDelete.id));
+            if (ok) {
+                if (isLockedSession) {
+                    setSessionNotes((prev) => prev.filter((n) => n.id !== noteToDelete.id));
+                } else {
+                    await refetchDetail();
+                }
             }
             return ok;
         } catch (error) {
-            console.error("Error al eliminar la nota", error);
+            console.error("Error al eliminar la nota:", error);
             return false;
         }
     };
@@ -160,7 +201,7 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
                                 <textarea className="form-control" rows="4" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Añade un contexto a esta libreta..." disabled={isBusy} />
                             </div>
 
-                            <Button type="submit" variant="primary" loading={isUpdating} disabled={isCreatingNote || !title.trim()} className="w-100 d-flex justify-content-center align-items-center gap-2">
+                            <Button type="submit" variant="primary" loading={isUpdating} disabled={isNoteSaving || !title.trim()} className="w-100 d-flex justify-content-center align-items-center gap-2">
                                 {!isUpdating && <IconDeviceFloppy size={18} />}
                                 <span>{isUpdating ? "Guardando..." : "Guardar Cambios"}</span>
                             </Button>
@@ -181,16 +222,16 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
                         ) : (
                             <form onSubmit={handleAddNote} className="card shadow-sm border-primary mb-3">
                                 <div className="card-body p-3">
-                                    <input type="text" className="form-control fw-bold border-0 px-1 mb-2 fs-5" placeholder="Título de la nota..." value={newNoteTitle} onChange={(e) => setNewNoteTitle(e.target.value)} disabled={isCreatingNote} autoFocus />
-                                    <textarea className="form-control border-0 px-1 text-muted hide-scrollbar" rows="3" placeholder="Escribe los detalles aquí..." value={newNoteContent} onChange={(e) => setNewNoteContent(e.target.value)} disabled={isCreatingNote} style={{ resize: "none" }} />
+                                    <input type="text" className="form-control fw-bold border-0 px-1 mb-2 fs-5" placeholder="Título de la nota..." value={newNoteTitle} onChange={(e) => setNewNoteTitle(e.target.value)} disabled={isNoteSaving} autoFocus />
+                                    <textarea className="form-control border-0 px-1 text-muted hide-scrollbar" rows="3" placeholder="Escribe los detalles aquí..." value={newNoteContent} onChange={(e) => setNewNoteContent(e.target.value)} disabled={isNoteSaving} style={{ resize: "none" }} />
                                 </div>
                                 <div className="card-footer bg-transparent border-top-0 d-flex justify-content-end gap-2 pt-0 pb-3 px-3">
-                                    <Button type="button" variant="ghost-secondary" size="sm" onClick={handleCancelAddNote} disabled={isCreatingNote}>
+                                    <Button type="button" variant="ghost-secondary" size="sm" onClick={handleCancelAddNote} disabled={isNoteSaving}>
                                         Cancelar
                                     </Button>
-                                    <Button type="submit" variant="primary" size="sm" loading={isCreatingNote} disabled={!newNoteTitle.trim() && !newNoteContent.trim()} className="d-flex align-items-center gap-1">
-                                        {!isCreatingNote && <IconDeviceFloppy size={16} />}
-                                        <span>Guardar Nota</span>
+                                    <Button type="submit" variant="primary" size="sm" loading={isNoteSaving} disabled={!newNoteTitle.trim() && !newNoteContent.trim()} className="d-flex align-items-center gap-1">
+                                        {!isNoteSaving && <IconDeviceFloppy size={16} />}
+                                        <span>{isNoteSaving ? "Guardando..." : "Guardar Nota"}</span>
                                     </Button>
                                 </div>
                             </form>
@@ -205,7 +246,7 @@ export const NotebookDetailModal = ({ notebook, isOpen, onClose, onCreateNote, o
                             ) : notes.length === 0 && !isAddingNote ? (
                                 <div className="p-5 text-center text-muted border rounded border-dashed">Esta libreta está vacía. ¡Agrega tu primera nota!</div>
                             ) : (
-                                notes.map((note, index) => <NoteListItem key={note.id} note={note} isFirst={index === 0} isLast={index === notes.length - 1} disabled={isCreatingNote} onEdit={handleEditNote} onDelete={handleDeleteNote} />)
+                                notes.map((note, index) => <NoteListItem key={note.id} note={note} isFirst={index === 0} isLast={index === notes.length - 1} disabled={isNoteSaving} onEdit={handleEditNote} onDelete={handleDeleteNote} />)
                             )}
                         </div>
                     </div>
