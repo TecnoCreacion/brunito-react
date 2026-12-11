@@ -1,24 +1,33 @@
 import { useFixedTasksQuery } from "../queries/useFixedTasksQuery";
 import { usePlannerTagsQuery } from "../queries/usePlannerTagsQuery";
+import { useCreateFixedTaskMutation } from "../mutations/useCreateFixedTaskMutation";
+import { useUpdateFixedTaskMutation } from "../mutations/useUpdateFixedTaskMutation";
+import { useDeleteFixedTaskMutation } from "../mutations/useDeleteFixedTaskMutation";
+import { useScheduleTasksForWeekMutation } from "../mutations/useScheduleTasksForWeekMutation";
 
 export const usePlannerSidebar = (userId) => {
-    // 1. Obtenemos las tareas fijas
     const { data: fixedTasks = [], isLoading: isLoadingTasks, isError: isErrorTasks } = useFixedTasksQuery(userId);
 
-    // 2. Obtenemos las etiquetas
     const { data: tags = [], isLoading: isLoadingTags, isError: isErrorTags } = usePlannerTagsQuery(userId);
 
-    // 3. Orquestamos el estado derivado para la UI
-    // Si cualquiera de las dos consultas está cargando, el sidebar está cargando
-    const isLoading = isLoadingTasks || isLoadingTags;
-
-    // Si alguna falla, notificamos un error global para el sidebar
-    const isError = isErrorTasks || isErrorTags;
+    const { mutateAsync: createFixedTask, isPending: isCreatingTask } = useCreateFixedTaskMutation();
+    const { mutateAsync: updateFixedTask, isPending: isUpdatingTask } = useUpdateFixedTaskMutation();
+    const { mutateAsync: deleteFixedTask, isPending: isDeletingTask } = useDeleteFixedTaskMutation();
+    const { mutateAsync: scheduleWeek, isPending: isSchedulingWeek } = useScheduleTasksForWeekMutation();
 
     return {
         fixedTasks,
         tags,
-        isLoading,
-        isError,
+        isLoading: isLoadingTasks || isLoadingTags,
+        isError: isErrorTasks || isErrorTags,
+
+        createFixedTask,
+        updateFixedTask,
+        deleteFixedTask,
+        scheduleWeek,
+
+        isSavingTask: isCreatingTask || isUpdatingTask,
+        isDeletingTask,
+        isSchedulingWeek,
     };
 };

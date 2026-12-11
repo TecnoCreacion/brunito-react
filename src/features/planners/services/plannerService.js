@@ -1,168 +1,133 @@
-import { apiClient } from "@/config/axios";
-import { plannerApi } from "../api/plannerApi";
-import { plannerCalendarAdapter, plannerListAdapter } from "../adapters/plannerCalendarAdapter";
-import { plannerFixedTaskAdapter, plannerFixedTaskListAdapter } from "../adapters/plannerFixedTaskAdapter";
+import { plannersApi } from "../api/plannersApi";
+import { plannerAdapter } from "../adapters/plannerAdapter";
+import { plannerFixedTaskAdapter } from "../adapters/plannerFixedTaskAdapter";
+import { plannerTagAdapter } from "../adapters/plannerTagAdapter";
+import { plannerImportantDateAdapter } from "../adapters/plannerImportantDateAdapter";
 
 export const plannerService = {
-    /**
-     * Obtiene el detalle de un evento por ID y lo adapta al modelo del Frontend.
-     */
-    getPlannerById: async (id, params = {}) => {
-        const response = await apiClient.get(`${plannerApi.getPlannerById}/${id}`, { params });
-        const rawData = response.data.data || response.data;
-
-        // 🚀 ADAPTER: Transformación de la entidad individual
-        return plannerCalendarAdapter(rawData);
-    },
-
-    /**
-     * Obtiene el listado completo de eventos para el calendario.
-     */
-    getPlanners: async (userId) => {
-        const response = await apiClient.post(plannerApi.getPlanners, {
+    // --- EVENTOS ---
+    async getPlanners(userId, filters = {}) {
+        const { data } = await plannersApi.search({
             with: ["tags", "fixedTask"],
             where: {
-                user_id: userId,
+                ...(userId ? { user_id: userId } : {}),
+                ...(filters.where || {}),
             },
-            orderBy: {
-                start_date: "ASC",
-            },
+            orderBy: { start_date: "ASC" },
             limit: 5000,
+            ...filters,
         });
-        const rawData = response.data.data || response.data;
-
-        // 🚀 ADAPTER: Transformación del listado para react-big-calendar
-        return plannerListAdapter(rawData);
+        return plannerAdapter.toFrontendList(data);
     },
 
-    /**
-     * Crea un nuevo evento en el Planner.
-     */
-    create: async (data) => {
-        const response = await apiClient.post(plannerApi.create, data);
-        const rawData = response.data.data || response.data;
-
-        // 🚀 ADAPTER: Mantiene la coherencia de datos retornados tras la mutación
-        return plannerCalendarAdapter(rawData);
+    async getPlannerById(id, params = { with: ["tags", "fixedTask"] }) {
+        const { data } = await plannersApi.getById(id, params);
+        return plannerAdapter.toFrontend(data);
     },
 
-    /**
-     * Actualiza un evento existente.
-     */
-    update: async (plannerId, data) => {
-        const response = await apiClient.put(`${plannerApi.update}/${plannerId}`, data);
-        const rawData = response.data.data || response.data;
-
-        return plannerCalendarAdapter(rawData);
+    async createPlanner(formData) {
+        const payload = plannerAdapter.toBackend(formData);
+        const { data } = await plannersApi.create(payload);
+        return plannerAdapter.toFrontend(data);
     },
 
-    delete: async (plannerId) => {
-        const response = await apiClient.delete(`${plannerApi.delete}/${plannerId}`);
-        const rawData = response.data.data || response.data;
-
-        return rawData;
+    async updatePlanner(id, formData) {
+        const payload = plannerAdapter.toBackend(formData);
+        const { data } = await plannersApi.update(id, payload);
+        return plannerAdapter.toFrontend(data);
     },
 
-    reorderEvents: async ({ dateKey, orderedIds }) => {
-        const response = await apiClient.put(`${plannerApi.reorderEvents}`, {
+    async deletePlanner(id) {
+        const { data } = await plannersApi.delete(id);
+        return data?.data ?? data;
+    },
+
+    async reorderEvents({ dateKey, orderedIds }) {
+        const { data } = await plannersApi.reorder({
             date: dateKey,
             ordered_ids: orderedIds,
         });
-        const rawData = response.data.data || response.data;
-
-        return rawData;
+        return data?.data ?? data;
     },
 
-    /**
-     * Obtiene las tareas fijas del mes adaptadas para la SidebarWidget.
-     */
-    getFixedTasks: async (userId) => {
-        const { data } = await apiClient.post(plannerApi.getFixedTasks, {
+    // --- TAREAS FIJAS ---
+    async getFixedTasks(userId) {
+        const { data } = await plannersApi.searchFixedTasks({
             with: ["rules", "tags"],
-            where: { user_id: userId },
+            where: userId ? { user_id: userId } : {},
         });
-        const rawData = data.data || data;
-
-        return plannerFixedTaskListAdapter(rawData);
+        return plannerFixedTaskAdapter.toFrontendList(data);
     },
 
-    /**
-     * Crea una nueva tarea fija.
-     */
-    createFixedTask: async (data) => {
-        const response = await apiClient.post(plannerApi.createFixedTask, data);
-        const rawData = response.data.data || response.data;
-
-        return plannerFixedTaskAdapter(rawData);
+    async createFixedTask(formData) {
+        const payload = plannerFixedTaskAdapter.toBackend(formData);
+        const { data } = await plannersApi.createFixedTask(payload);
+        return plannerFixedTaskAdapter.toFrontend(data);
     },
 
-    /**
-     * Actualiza una tarea fija.
-     */
-    updateFixedTask: async (id, data) => {
-        const response = await apiClient.patch(`${plannerApi.updateFixedTask}/${id}`, data);
-        const rawData = response.data.data || response.data;
-
-        return plannerFixedTaskAdapter(rawData);
+    async updateFixedTask(id, formData) {
+        const payload = plannerFixedTaskAdapter.toBackend(formData);
+        const { data } = await plannersApi.updateFixedTask(id, payload);
+        return plannerFixedTaskAdapter.toFrontend(data);
     },
 
-    /**
-     * Obtiene todas las etiquetas disponibles (Normalizadas a objetos del Frontend).
-     */
-    getTags: async (userId) => {
-        const { data } = await apiClient.post(plannerApi.getTags, {
-            where: {
-                user_id: userId,
-            },
-            orderBy: {
-                name: "ASC",
-            },
-        });
-        const rawTags = data.data || data;
-
-        if (!Array.isArray(rawTags)) return [];
-
-        // 🚀 ADAPTER DEFENSIVO DE TAGS: Garantiza { id, name, color } para la UI y Sidebar
-        return rawTags.map((tag) => ({
-            id: tag.id || tag.name || String(tag),
-            name: tag.name || tag,
-            color: tag.color || "primary",
-        }));
+    async deleteFixedTask(id) {
+        const { data } = await plannersApi.deleteFixedTask(id);
+        return data?.data ?? data;
     },
 
-    /**
-     * Obtiene los recursos/columnas para el calendario.
-     */
-    getResources: async () => {
-        const { data } = await apiClient.post(plannerApi.getResources);
-        const rawResources = data.data || data;
-
-        if (!Array.isArray(rawResources)) return [];
-
-        return rawResources.map((res) => ({
-            id: res.id,
-            title: res.title || res.name,
-            color: res.color || "primary",
-        }));
-    },
-
-    /**
-     * Agenda masivamente tareas fijas para una semana específica.
-     */
-    scheduleTasksForWeek: async ({ weekNumber, taskIds, isoYear }) => {
-        const payload = {
+    async scheduleTasksForWeek({ weekNumber, isoYear, taskIds }) {
+        const { data } = await plannersApi.scheduleWeek({
             week_number: weekNumber,
+            iso_year: isoYear,
             task_ids: taskIds,
-            iso_year: isoYear || new Date().getFullYear(),
-        };
+        });
+        return plannerAdapter.toFrontendList(data);
+    },
 
-        const { data } = await apiClient.post(plannerApi.scheduleTasksForWeek, payload);
+    // --- ETIQUETAS ---
+    async getTags(userId) {
+        const { data } = await plannersApi.searchTags({
+            where: {
+                ...(userId ? { user_id: userId } : {}),
+                status: 1,
+            },
+            orderBy: { name: "ASC" },
+        });
+        return plannerTagAdapter.toFrontendList(data);
+    },
 
-        // Si Laravel responde con el listado de eventos creados/afectados, los adaptamos
-        if (Array.isArray(data.data)) {
-            return plannerListAdapter(data.data);
-        }
+    async createTag(formData) {
+        const payload = plannerTagAdapter.toBackend(formData);
+        const { data } = await plannersApi.createTag(payload);
+        return plannerTagAdapter.toFrontend(data);
+    },
 
+    async deleteTag(id) {
+        const { data } = await plannersApi.deleteTag(id);
+        return data?.data ?? data;
+    },
+
+    // --- FECHAS IMPORTANTES ---
+    async getImportantDates() {
+        const { data } = await plannersApi.getImportantDates();
+        return plannerImportantDateAdapter.toFrontendList(data);
+    },
+
+    async createImportantDate(formData) {
+        const payload = plannerImportantDateAdapter.toBackend(formData);
+        const { data } = await plannersApi.createImportantDate(payload);
+        return plannerImportantDateAdapter.toFrontend(data);
+    },
+
+    async updateImportantDate(id, formData) {
+        const payload = plannerImportantDateAdapter.toBackend(formData);
+        const { data } = await plannersApi.updateImportantDate(id, payload);
+        return plannerImportantDateAdapter.toFrontend(data);
+    },
+
+    async deleteImportantDate(id) {
+        const { data } = await plannersApi.deleteImportantDate(id);
         return data;
     },
 };

@@ -1,75 +1,81 @@
-/**
- * Adapta una tarea fija individual proveniente de Laravel al modelo de Frontend.
- */
-export const fixedTaskAdapter = (apiItem) => {
-    if (!apiItem) return null;
+import { createPlannerFixedTaskModel } from "../models/plannerFixedTaskModel";
+import { plannerTagAdapter } from "./plannerTagAdapter";
 
-    const rawRules = Array.isArray(apiItem.rules) ? apiItem.rules : [];
-
-    let adaptedSchedules = [{ daysOfWeek: [], startTime: "", endTime: "" }];
-    let adaptedMonthly = { dayOfMonth: "", requiresBusinessDay: false };
-    let rotationWeek = "";
-
-    if (apiItem.recurrence_type === "work_shift" && rawRules.length > 0) {
-        adaptedSchedules = rawRules.map((rule) => ({
-            daysOfWeek: Array.isArray(rule.days_of_week) ? rule.days_of_week.map(Number) : [],
-            startTime: rule.start_time || "",
-            endTime: rule.end_time || "",
-            // Preservamos snake_case por compatibilidad con legacy props si aplica
-            days_of_week: Array.isArray(rule.days_of_week) ? rule.days_of_week.map(Number) : [],
-            start_time: rule.start_time || "",
-            end_time: rule.end_time || "",
-        }));
-        rotationWeek = rawRules[0]?.rotation_week ?? "";
-    } else if (apiItem.recurrence_type === "monthly_reminder" && rawRules.length > 0) {
-        adaptedMonthly = {
-            dayOfMonth: rawRules[0].day_of_month ?? "",
-            requiresBusinessDay: Boolean(rawRules[0].requires_business_day),
-            // Preservamos snake_case para componentes presentacionales
-            day_of_month: rawRules[0].day_of_month ?? "",
-            requires_business_day: Boolean(rawRules[0].requires_business_day),
-        };
+const normalizeRotationWeek = (rawRotation) => {
+    if (rawRotation === null || rawRotation === undefined || rawRotation === "" || rawRotation === "all") {
+        return null;
     }
-
-    // 🚀 NORMALIZACIÓN DE TAGS: Objeto defensivo { id, name, color }
-    const adaptedTags = Array.isArray(apiItem.tags)
-        ? apiItem.tags.map((tag) => {
-              if (typeof tag === "string") {
-                  return { id: tag.toLowerCase(), name: tag, color: "primary" };
-              }
-              return {
-                  id: tag.id || tag.name,
-                  name: tag.name || "",
-                  color: tag.color || "primary",
-              };
-          })
-        : [];
-
-    return {
-        id: apiItem.id,
-        title: apiItem.title || "",
-        recurrenceType: apiItem.recurrence_type || "",
-        recurrence_type: apiItem.recurrence_type || "", // Retrocompatibilidad
-        notebookId: apiItem.notebook_id ?? "",
-        notebook_id: apiItem.notebook_id ?? "",
-        colorTheme: apiItem.color_theme || apiItem.color || "primary",
-        color_theme: apiItem.color_theme || apiItem.color || "primary",
-        schedules: adaptedSchedules,
-        rotationWeek: rotationWeek,
-        rotation_week: rotationWeek,
-        ...adaptedMonthly,
-        tags: adaptedTags,
-    };
+    if (rawRotation === "odd" || Number(rawRotation) === 1) return 1;
+    if (rawRotation === "even" || Number(rawRotation) === 2) return 2;
+    return null;
 };
 
-// 🚀 ALIAS OFICIAL: Garantiza la exportación esperada por plannerService.js
-export const plannerFixedTaskAdapter = fixedTaskAdapter;
+export const plannerFixedTaskAdapter = {
+    toFrontend: (raw) => {
+        if (!raw) return null;
 
-/**
- * Adapta el listado completo de tareas fijas para la SidebarWidget o Tablero.
- */
-export const plannerFixedTaskListAdapter = (apiResponseData) => {
-    if (!Array.isArray(apiResponseData)) return [];
+        const entity = raw.data && typeof raw.data === "object" && !Array.isArray(raw.data) ? raw.data : raw;
 
-    return apiResponseData.map((item) => fixedTaskAdapter(item)).filter(Boolean); // Limpia posibles nulos si la API devuelve ítems corruptos
+        const rules = Array.isArray(entity.rules)
+            ? entity.rules.map((rule) => ({
+                  id: rule.id ?? null,
+                  daysOfWeek: Array.isArray(rule.days_of_week) ? rule.days_of_week.map(Number) : [],
+                  startTime: rule.start_time ? String(rule.start_time).substring(0, 5) : "",
+                  endTime: rule.end_time ? String(rule.end_time).substring(0, 5) : "",
+                  rotationWeek: rule.rotation_week !== null && rule.rotation_week !== undefined ? String(rule.rotation_week) : "",
+                  dayOfMonth: rule.day_of_month !== null && rule.day_of_month !== undefined ? Number(rule.day_of_month) : null,
+                  requiresBusinessDay: Boolean(rule.requires_business_day ?? false),
+              }))
+            : [];
+
+        return createPlannerFixedTaskModel({
+            id: entity.id ?? null,
+            userId: entity.user_id ?? null,
+            title: entity.title ?? "",
+            description: entity.description ?? "",
+            recurrenceType: entity.recurrence_type ?? "work_shift",
+            status: Boolean(entity.status ?? true),
+            rules,
+            tags: plannerTagAdapter.toFrontendList(entity.tags),
+            createdAt: entity.created_at ?? null,
+            updatedAt: entity.updated_at ?? null,
+        });
+    },
+
+    toFrontendList: (rawList) => {
+        const items = Array.isArray(rawList) ? rawList : (rawList?.data ?? []);
+        return items.map((item) => plannerFixedTaskAdapter.toFrontend(item)).filter(Boolean);
+    },
+
+    toBackend: (formData) => {
+        const recurrenceType = formData.recurrenceType || "work_shift";
+
+        const basePayload = {
+            title: String(formData.title ?? "").trim(),
+            description: formData.description ? String(formData.description).trim() : null,
+            recurrence_type: recurrenceType,
+            status: formData.status !== undefined ? (formData.status ? 1 : 0) : 1,
+            tags: Array.isArray(formData.tags) ? formData.tags.map((tag) => (typeof tag === "string" ? { name: tag.trim(), color: "primary" } : { name: String(tag.name ?? "").trim(), color: tag.color || "primary" })) : [],
+        };
+
+        if (recurrenceType === "work_shift") {
+            return {
+                ...basePayload,
+                rotation_week: formData.recurrenceType === "work_shift" ? normalizeRotationWeek(formData.rotationWeek) : null,
+                schedules: Array.isArray(formData.schedules)
+                    ? formData.schedules.map((s) => ({
+                          days_of_week: Array.isArray(s.daysOfWeek) ? s.daysOfWeek.map(Number) : [],
+                          start_time: s.startTime,
+                          end_time: s.endTime,
+                      }))
+                    : [],
+            };
+        }
+
+        return {
+            ...basePayload,
+            day_of_month: Number(formData.dayOfMonth ?? 1),
+            requires_business_day: Boolean(formData.requiresBusinessDay ?? false),
+        };
+    },
 };

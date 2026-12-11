@@ -1,59 +1,41 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
+import { INITIAL_FIXED_TASK_FORM } from "../models/plannerFixedTaskModel";
+import { plannerTagAdapter } from "../adapters/plannerTagAdapter";
 
-const DEFAULT_SCHEDULE = { days_of_week: [], start_time: "", end_time: "" };
+const DEFAULT_SCHEDULE = { daysOfWeek: [], startTime: "09:00", endTime: "18:00" };
 
-const DEFAULT_FORM_DATA = {
-    title: "",
-    recurrence_type: "",
-    schedules: [{ ...DEFAULT_SCHEDULE }],
-    rotation_week: "",
-    day_of_month: "",
-    requires_business_day: false,
-    notebook_id: "",
-    tags: [],
-};
-
-const toFrontendTag = (rawTag) => {
-    if (!rawTag) return null;
-
-    if (typeof rawTag === "string") {
-        const cleanName = rawTag.trim();
-        if (!cleanName) return null;
-        return {
-            id: cleanName.toLowerCase(),
-            name: cleanName,
-            color: "primary",
-        };
-    }
-
-    const cleanName = (rawTag.name || "").trim();
-    if (!cleanName) return null;
-
-    return {
-        id: rawTag.id ?? cleanName.toLowerCase(),
-        name: cleanName,
-        color: rawTag.color || "primary",
-    };
-};
-
-export const useFixedTaskForm = ({ initialData, isOpen, availableTags = [], onSubmitCallback }) => {
-    const [formData, setFormData] = useState(DEFAULT_FORM_DATA);
+export const useFixedTaskForm = ({ initialData = null, isOpen = false, onSubmitCallback }) => {
+    const [formData, setFormData] = useState(INITIAL_FIXED_TASK_FORM);
     const [step, setStep] = useState(1);
 
     useEffect(() => {
         if (!isOpen) return;
 
         if (initialData) {
-            const normalizedTags = Array.isArray(initialData.tags) ? initialData.tags.map(toFrontendTag).filter(Boolean) : [];
+            const firstRule = initialData.rules?.[0] || {};
+            const mappedSchedules =
+                Array.isArray(initialData.rules) && initialData.rules.length > 0
+                    ? initialData.rules.map((r) => ({
+                          daysOfWeek: Array.isArray(r.daysOfWeek) ? r.daysOfWeek : [],
+                          startTime: r.startTime || "09:00",
+                          endTime: r.endTime || "18:00",
+                      }))
+                    : [{ ...DEFAULT_SCHEDULE }];
 
             setFormData({
-                ...DEFAULT_FORM_DATA,
-                ...initialData,
-                tags: normalizedTags,
+                title: initialData.title || "",
+                description: initialData.description || "",
+                recurrenceType: initialData.recurrenceType || "work_shift",
+                rotationWeek: firstRule.rotationWeek || "all",
+                schedules: mappedSchedules,
+                dayOfMonth: firstRule.dayOfMonth ?? 1,
+                requiresBusinessDay: Boolean(firstRule.requiresBusinessDay ?? false),
+                status: Boolean(initialData.status ?? true),
+                tags: Array.isArray(initialData.tags) ? initialData.tags : [],
             });
             setStep(2);
         } else {
-            setFormData(DEFAULT_FORM_DATA);
+            setFormData(INITIAL_FIXED_TASK_FORM);
             setStep(1);
         }
     }, [isOpen, initialData]);
@@ -78,81 +60,53 @@ export const useFixedTaskForm = ({ initialData, isOpen, availableTags = [], onSu
 
     const handleScheduleChange = (index, field, value) => {
         setFormData((prev) => {
-            const newSchedules = [...prev.schedules];
-            newSchedules[index] = { ...newSchedules[index], [field]: value };
-            return { ...prev, schedules: newSchedules };
+            const updated = [...prev.schedules];
+            updated[index] = { ...updated[index], [field]: value };
+            return { ...prev, schedules: updated };
         });
     };
 
     const handleToggleDay = (index, dayId) => {
         setFormData((prev) => {
-            const newSchedules = [...prev.schedules];
-            const currentDays = newSchedules[index].days_of_week;
-            const updatedDays = currentDays.includes(dayId) ? currentDays.filter((d) => d !== dayId) : [...currentDays, dayId];
+            const updated = [...prev.schedules];
+            const currentDays = updated[index].daysOfWeek || [];
+            const nextDays = currentDays.includes(dayId) ? currentDays.filter((d) => d !== dayId) : [...currentDays, dayId];
 
-            newSchedules[index] = { ...newSchedules[index], days_of_week: updatedDays };
-            return { ...prev, schedules: newSchedules };
+            updated[index] = { ...updated[index], daysOfWeek: nextDays };
+            return { ...prev, schedules: updated };
         });
     };
 
-    const unselectedSuggestions = useMemo(() => {
-        const normalizedCatalog = Array.isArray(availableTags) ? availableTags.map(toFrontendTag).filter(Boolean) : [];
-
-        const selectedNames = new Set((formData.tags || []).map((t) => t.name.toLowerCase()));
-        return normalizedCatalog.filter((tag) => !selectedNames.has(tag.name.toLowerCase()));
-    }, [availableTags, formData.tags]);
-
     const handleAddTag = (tagInput) => {
-        const normalizedTag = toFrontendTag(tagInput);
-        if (!normalizedTag) return;
+        const normalized = plannerTagAdapter.toFrontend(tagInput);
+        if (!normalized) return;
 
         setFormData((prev) => {
-            const currentTags = prev.tags || [];
-            const exists = currentTags.some((t) => t.name.toLowerCase() === normalizedTag.name.toLowerCase());
+            const exists = prev.tags.some((t) => t.name.toLowerCase() === normalized.name.toLowerCase());
             if (exists) return prev;
-
-            const existingMatch = unselectedSuggestions.find((t) => t.name.toLowerCase() === normalizedTag.name.toLowerCase());
-
-            const tagToInsert = existingMatch ? { ...existingMatch, color: existingMatch.color || normalizedTag.color } : { id: `temp-${Date.now()}`, ...normalizedTag };
-
-            return { ...prev, tags: [...currentTags, tagToInsert] };
+            return {
+                ...prev,
+                tags: [...prev.tags, { ...normalized, id: normalized.id ?? `temp-${Date.now()}` }],
+            };
         });
     };
 
     const handleRemoveTag = (tagToRemove) => {
-        const normalized = toFrontendTag(tagToRemove);
+        const normalized = plannerTagAdapter.toFrontend(tagToRemove);
         if (!normalized) return;
 
         const targetName = normalized.name.toLowerCase();
-
         setFormData((prev) => ({
             ...prev,
-            tags: (prev.tags || []).filter((t) => {
-                if (typeof t.id === "number" && typeof normalized.id === "number") {
-                    return t.id !== normalized.id;
-                }
-                return t.name.toLowerCase() !== targetName;
-            }),
+            tags: prev.tags.filter((t) => t.name.toLowerCase() !== targetName),
         }));
-    };
-
-    const handleReset = () => {
-        setFormData(DEFAULT_FORM_DATA);
-        setStep(1);
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
-
-        const payload = {
-            ...formData,
-            tags: (formData.tags || []).map((t) => ({
-                name: t.name.trim(),
-                color: t.color || "primary",
-            })),
-        };
-
-        onSubmitCallback(payload);
+        if (onSubmitCallback) {
+            onSubmitCallback(formData);
+        }
     };
 
     return {
@@ -165,10 +119,12 @@ export const useFixedTaskForm = ({ initialData, isOpen, availableTags = [], onSu
         handleScheduleChange,
         handleToggleDay,
         handleNextStep: () => setStep(2),
-        unselectedSuggestions,
         handleAddTag,
         handleRemoveTag,
-        handleReset,
+        handleReset: () => {
+            setFormData(INITIAL_FIXED_TASK_FORM);
+            setStep(1);
+        },
         handleSubmit,
         isEditing: Boolean(initialData?.id),
     };

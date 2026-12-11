@@ -1,12 +1,12 @@
-import { usePlannerByIdQuery } from "../queries/usePlannerByIdQuery";
+import { usePlannerDetailQuery } from "../queries/usePlannerDetailQuery";
 
-export const usePlannerById = (id, params) => {
-    const { data: planner, isLoading, isError, error } = usePlannerByIdQuery(id, params);
+export const usePlannerById = (plannerId) => {
+    const { data: planner = null, isLoading, isError, refetch } = usePlannerDetailQuery(plannerId);
 
     return {
         planner,
         isLoading,
         isError,
-        error,
+        refetch,
     };
 };

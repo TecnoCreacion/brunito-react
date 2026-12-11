@@ -1,29 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { plannerService } from "../services/plannerService";
-import { plannerKeys } from "../queries/plannerKeys";
+import { plannersKeys } from "../queries/plannersKeys";
 
 export const useDeletePlannerMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (id) => plannerService.delete(id),
-
-        onSuccess: async (_, variables) => {
-            const { id } = variables;
-
-            await Promise.all([
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.getPlanners(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.events.all(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.detail(id),
-                }),
-            ]);
+        mutationFn: (id) => plannerService.deletePlanner(id),
+        onSuccess: (_, id) => {
+            queryClient.invalidateQueries({ queryKey: plannersKeys.lists() });
+            if (id) {
+                queryClient.removeQueries({ queryKey: plannersKeys.detail(id) });
+            }
         },
     });
 };

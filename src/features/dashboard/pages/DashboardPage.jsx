@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { SectionLoader } from "@/shared/components/SectionLoader";
-import { PlannerModal, FixedTaskModal, useCreateFixedTaskMutation } from "@/features/planners";
+import { PlannerModal, FixedTaskModal, usePlannersManagement } from "@/features/planners";
 import { IconLayoutDashboard, IconChevronDown, IconChevronUp } from "@tabler/icons-react";
 import { useDashboardOverview } from "../hooks/useDashboardOverview";
 import { DashboardGreeting, DashboardQuickActions } from "../components/DashboardQuickActions";
@@ -13,7 +13,7 @@ export const DashboardPage = () => {
     useDocumentTitle("Dashboard");
 
     const { user, todayEvents, upcomingEvents, stats, recentNotebooks, isLoading, isError } = useDashboardOverview();
-    const { mutate: createFixedTask, isPending: isCreatingFixedTask } = useCreateFixedTaskMutation(user?.id);
+    const { saveFixedTask, isSavingFixedTask } = usePlannersManagement(user?.id);
 
     const [isPlannerModalOpen, setIsPlannerModalOpen] = useState(false);
     const [selectedPlannerId, setSelectedPlannerId] = useState(null);
@@ -33,7 +33,7 @@ export const DashboardPage = () => {
     };
 
     const handleSaveFixedTask = (formData) => {
-        createFixedTask(formData, {
+        saveFixedTask(formData, {
             onSuccess: () => setIsFixedTaskModalOpen(false),
         });
     };
@@ -123,7 +123,7 @@ export const DashboardPage = () => {
                 userId={user?.id}
             />
 
-            <FixedTaskModal isOpen={isFixedTaskModalOpen} onClose={() => setIsFixedTaskModalOpen(false)} onSave={handleSaveFixedTask} isSaving={isCreatingFixedTask} notebooks={[]} />
+            <FixedTaskModal isOpen={isFixedTaskModalOpen} onClose={() => setIsFixedTaskModalOpen(false)} onSave={handleSaveFixedTask} isSaving={isSavingFixedTask} />
         </div>
     );
 };

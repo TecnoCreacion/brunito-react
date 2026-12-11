@@ -1,52 +1,76 @@
-import { useState } from "react";
-import moment from "moment";
+import { useState, useCallback, useEffect } from "react";
+import moment from "moment/min/moment-with-locales";
+import { useMediaQuery } from "@/shared/hooks/useMediaQuery";
 
-/**
- * 🚀 CAPA 3: HOOK PRESENTACIONAL DE CONTROL DE CALENDARIO
- * Administra el estado temporal y la densidad de eventos sin exponer detalles de UI.
- */
+const LOCALE_STORAGE_KEY = "brunos_planner_locale";
+const MAX_EVENTS_STORAGE_KEY = "brunos_planner_max_events";
+
 export const useCalendarControls = (initialView = "month") => {
-    const [currentDate, setCurrentDate] = useState(new Date());
+    const isMobile = useMediaQuery("(max-width: 767px)");
+    const [currentDate, setCurrentDate] = useState(() => new Date());
     const [currentView, setCurrentView] = useState(initialView);
-    const [currentLocale, setCurrentLocale] = useState("es");
-    const [maxEvents, setMaxEvents] = useState(3);
 
-    // Helper defensivo: Traduce 'agenda' a una unidad reconocida por Moment.js
-    const getUnitForMoment = (view) => {
-        if (view === "agenda") return "month"; // En vista agenda avanzamos por mes
-        return view;
-    };
+    const [currentLocale, setCurrentLocale] = useState(() => {
+        return localStorage.getItem(LOCALE_STORAGE_KEY) || "es";
+    });
 
-    // Navegación de tiempo desacoplada
-    const goToNext = () => {
-        const unit = getUnitForMoment(currentView);
-        setCurrentDate(moment(currentDate).add(1, unit).toDate());
-    };
+    const [maxEvents, setMaxEvents] = useState(() => {
+        const saved = localStorage.getItem(MAX_EVENTS_STORAGE_KEY);
+        return saved !== null ? Number(saved) : isMobile ? 2 : 3;
+    });
 
-    const goToPrev = () => {
-        const unit = getUnitForMoment(currentView);
-        setCurrentDate(moment(currentDate).subtract(1, unit).toDate());
-    };
+    useEffect(() => {
+        moment.locale(currentLocale);
+    }, [currentLocale]);
 
-    const goToToday = () => {
+    const changeDate = useCallback((newDate) => {
+        setCurrentDate(newDate instanceof Date ? newDate : new Date(newDate));
+    }, []);
+
+    const changeView = useCallback((newView) => {
+        setCurrentView(newView);
+    }, []);
+
+    const goToToday = useCallback(() => {
         setCurrentDate(new Date());
-    };
+    }, []);
 
-    const changeDate = (date) => setCurrentDate(date);
-    const changeView = (view) => setCurrentView(view);
-    const changeLocale = (locale) => setCurrentLocale(locale);
-    const changeMaxEvents = (limit) => setMaxEvents(limit);
+    const goToPrev = useCallback(() => {
+        setCurrentDate((prev) => {
+            const unit = currentView === "day" ? "days" : currentView === "week" || currentView === "agenda" ? "weeks" : "months";
+            return moment(prev).subtract(1, unit).toDate();
+        });
+    }, [currentView]);
+
+    const goToNext = useCallback(() => {
+        setCurrentDate((prev) => {
+            const unit = currentView === "day" ? "days" : currentView === "week" || currentView === "agenda" ? "weeks" : "months";
+            return moment(prev).add(1, unit).toDate();
+        });
+    }, [currentView]);
+
+    const changeLocale = useCallback((localeCode) => {
+        moment.locale(localeCode);
+        localStorage.setItem(LOCALE_STORAGE_KEY, localeCode);
+        setCurrentLocale(localeCode);
+    }, []);
+
+    const changeMaxEvents = useCallback((limitValue) => {
+        const numeric = Number(limitValue);
+        localStorage.setItem(MAX_EVENTS_STORAGE_KEY, String(numeric));
+        setMaxEvents(numeric);
+    }, []);
 
     return {
         currentDate,
         currentView,
         currentLocale,
         maxEvents,
-        goToNext,
-        goToPrev,
-        goToToday,
         changeDate,
         changeView,
+        goToToday,
+        goToPrev,
+        goToNext,
         changeLocale,
         changeMaxEvents,
     };

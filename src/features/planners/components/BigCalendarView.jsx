@@ -262,7 +262,7 @@ export const BigCalendarView = ({ events = [], resources = [], controls = {}, se
                                 temporalModifier = "planner-event--past";
                             }
 
-                            const themeColor = event.color || "primary";
+                            const themeColor = event.tags?.[0]?.color || "primary";
 
                             return (
                                 <div
@@ -360,7 +360,7 @@ export const BigCalendarView = ({ events = [], resources = [], controls = {}, se
                         temporalModifier = "planner-event--past";
                     }
 
-                    const themeColor = event.color || "primary";
+                    const themeColor = event.tags?.[0]?.color || "primary";
 
                     return {
                         className: `planner-event-item ${temporalModifier} ${mondayClass}`.trim(),

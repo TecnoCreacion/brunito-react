@@ -17,9 +17,6 @@ const TAG_COLOR_OPTIONS = [
     { value: "secondary", label: "Gris" },
 ];
 
-// -------------------------------------------------------------------------
-// CAPA 1: CONTENEDOR (Controla la visibilidad y delega estructura a <Modal>)
-// -------------------------------------------------------------------------
 export const PlannerModal = ({ isOpen, onClose, selectedDate, plannerId, userId }) => {
     return (
         <Modal isOpen={isOpen} onClose={onClose} size="lg">
@@ -28,17 +25,8 @@ export const PlannerModal = ({ isOpen, onClose, selectedDate, plannerId, userId 
     );
 };
 
-// -------------------------------------------------------------------------
-// CAPA 2: COMPONENTE INTELIGENTE / FETCHER (TanStack Query)
-// -------------------------------------------------------------------------
 const PlannerModalFetcher = ({ onClose, selectedDate, plannerId, userId }) => {
-    const {
-        planner: plannerData,
-        isLoading,
-        isError,
-    } = usePlannerById(plannerId, {
-        with: ["tags", "fixedTask"],
-    });
+    const { planner: plannerData, isLoading, isError } = usePlannerById(plannerId);
 
     if (plannerId && isLoading) {
         return (
@@ -67,15 +55,12 @@ const PlannerModalFetcher = ({ onClose, selectedDate, plannerId, userId }) => {
     return <PlannerModalForm initialData={plannerData} selectedDate={selectedDate} userId={userId} onClose={onClose} />;
 };
 
-// -------------------------------------------------------------------------
-// CAPA 3: COMPONENTE PRESENTACIONAL (El Formulario)
-// -------------------------------------------------------------------------
 const PlannerModalForm = ({ initialData, selectedDate, userId, onClose }) => {
     const [tagInput, setTagInput] = useState("");
     const [tagColor, setTagColor] = useState("primary");
     const [isConfirmDeleteOpen, setIsConfirmDeleteOpen] = useState(false);
 
-    const { mutate: deletePlannerEvent, isPending: isDeleting } = useDeletePlannerMutation(userId);
+    const { mutate: deletePlannerEvent, isPending: isDeleting } = useDeletePlannerMutation();
 
     const { title, setTitle, description, setDescription, startDate, setStartDate, startTime, setStartTime, endDate, setEndDate, endTime, setEndTime, tags, availableTags, handleAddTag, handleRemoveTag, isPending, isEditing, errors, handleSubmit } = usePlannerForm({
         initialData,

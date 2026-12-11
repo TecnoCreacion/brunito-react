@@ -1,33 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { plannerService } from "../services/plannerService";
-import { plannerKeys } from "../queries/plannerKeys";
+import { plannersKeys } from "../queries/plannersKeys";
 
 export const useUpdatePlannerMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ id, data }) => plannerService.update(id, data),
-
-        onSuccess: async (_, variables) => {
-            const { id } = variables;
-
-            await Promise.all([
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.getPlanners(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.events.all(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.detail(id),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.tags(),
-                }),
-            ]);
+        mutationFn: ({ id, data }) => plannerService.updatePlanner(id, data),
+        onSuccess: (_, { id }) => {
+            queryClient.invalidateQueries({ queryKey: plannersKeys.lists() });
+            queryClient.invalidateQueries({ queryKey: plannersKeys.tags() });
+            if (id) {
+                queryClient.invalidateQueries({ queryKey: plannersKeys.detail(id) });
+            }
         },
     });
 };

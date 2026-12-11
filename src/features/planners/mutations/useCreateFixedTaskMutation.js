@@ -1,35 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { plannerKeys } from "../queries/plannerKeys";
 import { plannerService } from "../services/plannerService";
+import { plannersKeys } from "../queries/plannersKeys";
 
-export const useCreateFixedTaskMutation = (userId) => {
+export const useCreateFixedTaskMutation = () => {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (taskData) => plannerService.createFixedTask(taskData),
-        onSuccess: async () => {
-            // 🚀 Invalidamos la caché para que el SidebarWidget se actualice automáticamente sin recargar la página
-            await Promise.all([
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.getPlanners(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.fixedTasks.all(userId),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.events.all(),
-                }),
-
-                queryClient.invalidateQueries({
-                    queryKey: plannerKeys.tags(),
-                }),
-            ]);
-        },
-        onError: (error) => {
-            // Aquí puedes conectar tu sistema de notificaciones global (Toasts)
-            console.error("Error al crear la tarea fija:", error);
+        mutationFn: (formData) => plannerService.createFixedTask(formData),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: plannersKeys.fixedTasks() });
+            queryClient.invalidateQueries({ queryKey: plannersKeys.tags() });
         },
     });
 };

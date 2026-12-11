@@ -1,38 +1,57 @@
 import { useState, useEffect } from "react";
+import { useScheduleTasksForWeekMutation } from "../mutations/useScheduleTasksForWeekMutation";
 
-export const useWeekTasksForm = (isOpen, initialTaskIds = [], onSaveCallback) => {
-    // Guardamos las tareas seleccionadas.
-    // Usamos un array que permite duplicados si el negocio exige agregar el mismo turno varias veces.
+export const useWeekTasksForm = ({ fixedTasks = [], weekStart, isOpen, onClose }) => {
     const [selectedTaskIds, setSelectedTaskIds] = useState([]);
+    const [errors, setErrors] = useState({});
+
+    const { mutateAsync: scheduleWeek, isPending: isScheduling } = useScheduleTasksForWeekMutation();
 
     useEffect(() => {
-        if (!isOpen) {
-            setSelectedTaskIds([]);
+        if (!isOpen) return;
+        const activeIds = fixedTasks.filter((t) => t.status).map((t) => t.id);
+        setSelectedTaskIds(activeIds);
+        setErrors({});
+    }, [isOpen, fixedTasks]);
+
+    const toggleTask = (taskId) => {
+        setSelectedTaskIds((prev) => (prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]));
+    };
+
+    const selectAll = () => setSelectedTaskIds(fixedTasks.map((t) => t.id));
+    const clearAll = () => setSelectedTaskIds([]);
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setErrors({});
+
+        if (!selectedTaskIds.length) {
+            setErrors({ general: "Selecciona al menos una tarea fija para programar." });
+            return;
         }
 
-        setSelectedTaskIds([...initialTaskIds]);
-    }, [isOpen]);
-
-    // Función para agregar un turno a la bolsa de la semana
-    const handleAddTask = (taskId) => {
-        setSelectedTaskIds((prev) => [...prev, taskId]);
-    };
-
-    // Función para quitar un turno específico (por índice para no borrar duplicados del mismo ID)
-    const handleRemoveTask = (indexToRemove) => {
-        setSelectedTaskIds((prev) => prev.filter((_, index) => index !== indexToRemove));
-    };
-
-    const handleSave = (e) => {
-        e.preventDefault();
-        onSaveCallback(selectedTaskIds);
+        try {
+            await scheduleWeek({
+                week_start: weekStart,
+                fixed_task_ids: selectedTaskIds,
+            });
+            if (onClose) onClose();
+        } catch (err) {
+            if (err.response?.status === 422) {
+                setErrors(err.response.data.errors || {});
+            } else {
+                setErrors({ general: "Error al programar las tareas de la semana." });
+            }
+        }
     };
 
     return {
         selectedTaskIds,
-        handleAddTask,
-        handleRemoveTask,
-        handleSave,
-        isReadyToSave: selectedTaskIds.length > 0,
+        toggleTask,
+        selectAll,
+        clearAll,
+        errors,
+        isScheduling,
+        handleSubmit,
     };
 };

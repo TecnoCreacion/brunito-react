@@ -1,34 +1,36 @@
-import { useState, useEffect } from "react";
+import { useState, useMemo, useCallback } from "react";
+import moment from "moment/min/moment-with-locales";
 
-export const useWeekSelector = (isOpen, onSaveCallback) => {
-    // 🚀 Estado para almacenar el arreglo de semanas seleccionadas [42, 43, 44]
-    const [selectedWeeks, setSelectedWeeks] = useState([]);
+export const useWeekSelector = (baseDate = new Date()) => {
+    const [referenceDate, setReferenceDate] = useState(() => moment(baseDate).startOf("isoWeek"));
 
-    // Limpiamos el estado cada vez que se cierra el modal
-    useEffect(() => {
-        if (!isOpen) {
-            setSelectedWeeks([]);
-        }
-    }, [isOpen]);
+    const weekInfo = useMemo(() => {
+        const start = referenceDate.clone().startOf("isoWeek");
+        const end = referenceDate.clone().endOf("isoWeek");
+        return {
+            weekStart: start.format("YYYY-MM-DD"),
+            weekEnd: end.format("YYYY-MM-DD"),
+            weekNumber: start.isoWeek(),
+            label: `${start.format("D MMM")} - ${end.format("D MMM YYYY")}`,
+        };
+    }, [referenceDate]);
 
-    const toggleWeek = (weekNumber) => {
-        setSelectedWeeks((prev) => {
-            if (prev.includes(weekNumber)) {
-                return prev.filter((w) => w !== weekNumber); // Quitar si existe
-            }
-            return [...prev, weekNumber].sort((a, b) => a - b); // Agregar y ordenar
-        });
-    };
+    const nextWeek = useCallback(() => {
+        setReferenceDate((prev) => prev.clone().add(1, "week"));
+    }, []);
 
-    const handleSave = (e) => {
-        e.preventDefault();
-        onSaveCallback(selectedWeeks);
-    };
+    const prevWeek = useCallback(() => {
+        setReferenceDate((prev) => prev.clone().subtract(1, "week"));
+    }, []);
+
+    const setWeekFromDate = useCallback((date) => {
+        setReferenceDate(moment(date).startOf("isoWeek"));
+    }, []);
 
     return {
-        selectedWeeks,
-        toggleWeek,
-        handleSave,
-        isReadyToSave: selectedWeeks.length > 0,
+        ...weekInfo,
+        nextWeek,
+        prevWeek,
+        setWeekFromDate,
     };
 };

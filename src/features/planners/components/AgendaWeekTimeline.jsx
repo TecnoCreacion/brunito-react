@@ -43,7 +43,7 @@ const AgendaTimelineEventCard = ({ event, dayDateKey, isMobile, hasActiveFilters
             onDragEnd={onDragEnd}
             className={`card shadow-sm border-0 border-start border-3 position-relative planner-draggable-item ${isMobile ? "planner-mobile-card-tap" : ""} ${isDayOrdering ? "is-ordering-mode" : ""} ${isDragging ? "is-dragging" : ""} ${isDragOver ? "is-drag-over" : ""}`}
             style={{
-                borderColor: `var(--tblr-${event.color || "primary"})`,
+                borderColor: `var(--tblr-${event.tags?.[0]?.color || "primary"})`,
                 cursor: isMobile ? "pointer" : undefined,
             }}
             onClick={handleCardClick}
@@ -132,7 +132,7 @@ export const AgendaWeekTimeline = ({ currentDate = new Date(), events = [], sele
                 dayNumber: dayMoment.format("DD"),
                 monthShort: dayMoment.format("MMM"),
                 isToday: dayMoment.isSame(moment(), "day"),
-                accentColor: dayEvents[0]?.color || DAY_ACCENT_COLORS[index % DAY_ACCENT_COLORS.length],
+                accentColor: dayEvents[0]?.tags?.[0]?.color || DAY_ACCENT_COLORS[index % DAY_ACCENT_COLORS.length],
                 events: dayEvents,
             };
         });
@@ -198,7 +198,6 @@ export const AgendaWeekTimeline = ({ currentDate = new Date(), events = [], sele
 
         setDraggedState({ dateKey: null, eventId: null });
         setDragOverEventId(null);
-        setOrderingDayKey(null);
     };
 
     const handleDragEnd = () => {
