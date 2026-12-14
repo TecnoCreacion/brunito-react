@@ -1,30 +1,84 @@
+import { useState } from "react";
 import { IconChartBar } from "@tabler/icons-react";
 
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
-export const AnnualPerformanceChart = ({ data = [], year, hasCompanies = false, companyName = "Empresa", isLoading = false }) => {
+export const AnnualPerformanceChart = ({ data = [], year, selectedCompanyId = null, hasCompanies = false, companyName = "Empresa", isLoading = false }) => {
+    const [chartMode, setChartMode] = useState("cashflow"); // "cashflow" (Ingresos vs Egresos) | "context" (Personal vs Empresa)
     const safeData = Array.isArray(data) ? data : [];
-    const maxVal = Math.max(1, ...safeData.map((m) => Math.max(m.personalTotal || 0, hasCompanies ? m.companyTotal || 0 : 0)));
+
+    const isCompanyContext = selectedCompanyId !== null;
+    const effectiveMode = !hasCompanies ? "cashflow" : chartMode;
+
+    const getMonthValues = (item) => {
+        if (effectiveMode === "cashflow") {
+            return {
+                primary: isCompanyContext ? item.companyIncome || 0 : item.personalIncome || 0,
+                secondary: isCompanyContext ? item.companyExpense || 0 : item.personalExpense || 0,
+                net: isCompanyContext ? item.companyNet || 0 : item.personalNet || 0,
+            };
+        }
+
+        return {
+            primary: item.personalNet || 0,
+            secondary: item.companyNet || 0,
+            net: (item.personalNet || 0) + (item.companyNet || 0),
+        };
+    };
+
+    const maxVal = Math.max(
+        1,
+        ...safeData.map((m) => {
+            const vals = getMonthValues(m);
+            return Math.max(Math.abs(vals.primary), Math.abs(vals.secondary));
+        }),
+    );
+
+    const legendConfig =
+        effectiveMode === "cashflow"
+            ? {
+                  title: `Rendimiento Anual: Ingresos vs. Egresos (${year})`,
+                  primaryLabel: "Ingresos",
+                  primaryBadge: "bg-success",
+                  secondaryLabel: "Egresos",
+                  secondaryBadge: "bg-danger",
+              }
+            : {
+                  title: `Balance Neto Anual: Personal vs. ${companyName} (${year})`,
+                  primaryLabel: "Balance Personal",
+                  primaryBadge: "bg-primary",
+                  secondaryLabel: `Balance ${companyName}`,
+                  secondaryBadge: "bg-teal",
+              };
 
     return (
         <div className="card shadow-sm border-0 w-100 overflow-hidden">
             <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2 min-w-0">
                 <div className="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
                     <IconChartBar size={20} className="text-primary flex-shrink-0" />
-                    <h3 className="card-title mb-0 text-truncate">Rendimiento Anual de Gastos ({year})</h3>
+                    <h3 className="card-title mb-0 text-truncate">{legendConfig.title}</h3>
                 </div>
 
-                <div className="d-flex align-items-center gap-3 small flex-shrink-0">
-                    <span className="d-inline-flex align-items-center gap-1">
-                        <span className="badge bg-primary p-1" />
-                        <span>Personal</span>
-                    </span>
+                <div className="d-flex flex-wrap align-items-center gap-3 small flex-shrink-0">
                     {hasCompanies && (
-                        <span className="d-inline-flex align-items-center gap-1">
-                            <span className="badge bg-teal p-1" />
-                            <span>{companyName}</span>
-                        </span>
+                        <div className="btn-group btn-group-sm" role="group" aria-label="Modo de gráfico">
+                            <button type="button" className={`btn ${effectiveMode === "cashflow" ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setChartMode("cashflow")}>
+                                Ingresos / Egresos
+                            </button>
+                            <button type="button" className={`btn ${effectiveMode === "context" ? "btn-teal" : "btn-outline-teal"}`} onClick={() => setChartMode("context")}>
+                                Personal vs Empresa
+                            </button>
+                        </div>
                     )}
+
+                    <span className="d-inline-flex align-items-center gap-1">
+                        <span className={`badge ${legendConfig.primaryBadge} p-1`} />
+                        <span>{legendConfig.primaryLabel}</span>
+                    </span>
+                    <span className="d-inline-flex align-items-center gap-1">
+                        <span className={`badge ${legendConfig.secondaryBadge} p-1`} />
+                        <span>{legendConfig.secondaryLabel}</span>
+                    </span>
                 </div>
             </div>
 
@@ -47,33 +101,32 @@ export const AnnualPerformanceChart = ({ data = [], year, hasCompanies = false, 
                         }}
                     >
                         {safeData.map((item) => {
-                            const personalHeight = Math.round(((item.personalTotal || 0) / maxVal) * 165);
-                            const companyHeight = hasCompanies ? Math.round(((item.companyTotal || 0) / maxVal) * 165) : 0;
+                            const vals = getMonthValues(item);
+                            const primaryHeight = Math.round((Math.abs(vals.primary) / maxVal) * 165);
+                            const secondaryHeight = Math.round((Math.abs(vals.secondary) / maxVal) * 165);
 
                             return (
                                 <div key={item.month} className="d-flex flex-column align-items-center h-100 justify-content-end overflow-hidden">
                                     <div className="d-flex align-items-end justify-content-center w-100" style={{ height: "175px", gap: "2px" }}>
                                         <div
-                                            className="bg-primary rounded-top"
+                                            className={`${vals.primary < 0 ? "bg-warning" : legendConfig.primaryBadge} rounded-top`}
                                             style={{
-                                                width: hasCompanies ? "42%" : "55%",
-                                                height: `${Math.max((item.personalTotal || 0) > 0 ? 6 : 2, personalHeight)}px`,
-                                                opacity: (item.personalTotal || 0) > 0 ? 1 : 0.2,
+                                                width: "42%",
+                                                height: `${Math.max(vals.primary !== 0 ? 6 : 2, primaryHeight)}px`,
+                                                opacity: vals.primary !== 0 ? 1 : 0.2,
                                             }}
-                                            title={`${item.label} - Personal: ${formatCurrency(item.personalTotal)}`}
+                                            title={`${item.label} - ${legendConfig.primaryLabel}: ${formatCurrency(vals.primary)}`}
                                         />
 
-                                        {hasCompanies && (
-                                            <div
-                                                className="bg-teal rounded-top"
-                                                style={{
-                                                    width: "42%",
-                                                    height: `${Math.max((item.companyTotal || 0) > 0 ? 6 : 2, companyHeight)}px`,
-                                                    opacity: (item.companyTotal || 0) > 0 ? 1 : 0.2,
-                                                }}
-                                                title={`${item.label} - ${companyName}: ${formatCurrency(item.companyTotal)}`}
-                                            />
-                                        )}
+                                        <div
+                                            className={`${vals.secondary < 0 ? "bg-warning" : legendConfig.secondaryBadge} rounded-top`}
+                                            style={{
+                                                width: "42%",
+                                                height: `${Math.max(vals.secondary !== 0 ? 6 : 2, secondaryHeight)}px`,
+                                                opacity: vals.secondary !== 0 ? 1 : 0.2,
+                                            }}
+                                            title={`${item.label} - ${legendConfig.secondaryLabel}: ${formatCurrency(vals.secondary)}`}
+                                        />
                                     </div>
 
                                     <span className="text-muted fw-medium mt-2 text-center w-100 text-truncate" style={{ fontSize: "0.7rem" }}>

@@ -19,6 +19,9 @@ export const useExpenseForm = ({ isOpen, initialData = null, defaultCompanyId = 
     const [formData, setFormData] = useState(INITIAL_FORM_STATE);
     const [errors, setErrors] = useState({});
 
+    const getCurrentTime = () => new Date().toTimeString().slice(0, 5);
+    const getTodayDate = () => new Date().toISOString().split("T")[0];
+
     useEffect(() => {
         if (!isOpen) return;
 
@@ -28,7 +31,8 @@ export const useExpenseForm = ({ isOpen, initialData = null, defaultCompanyId = 
                 company_id: initialData.companyId ?? null,
                 amount: String(initialData.amount ?? ""),
                 taxes: String(initialData.taxes ?? "0"),
-                expense_date: initialData.expenseDate || new Date().toISOString().split("T")[0],
+                expense_date: initialData.expenseDate || getTodayDate(),
+                expense_time: initialData.expenseTime || "",
                 is_fixed: Boolean(initialData.isFixed),
                 document_type: initialData.documentType || "none",
                 document_number: initialData.documentNumber || "",
@@ -40,7 +44,8 @@ export const useExpenseForm = ({ isOpen, initialData = null, defaultCompanyId = 
             setFormData({
                 ...INITIAL_FORM_STATE,
                 company_id: defaultCompanyId ?? null,
-                expense_date: new Date().toISOString().split("T")[0],
+                expense_date: getTodayDate(),
+                expense_time: getCurrentTime(),
             });
         }
         setErrors({});

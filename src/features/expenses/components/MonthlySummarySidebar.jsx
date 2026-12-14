@@ -1,4 +1,4 @@
-import { IconCalendarStats, IconRepeat, IconReceipt, IconBuildingBank } from "@tabler/icons-react";
+import { IconCalendarStats, IconRepeat, IconReceipt, IconBuildingBank, IconArrowUpRight, IconArrowDownRight, IconScale } from "@tabler/icons-react";
 
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
@@ -14,36 +14,74 @@ export const MonthlySummarySidebar = ({ summary, isLoading = false, contextLabel
         );
     }
 
-    const grandTotal = summary?.grandTotal ?? 0;
+    const totalIncome = summary?.performance?.totalIncome ?? summary?.incomes?.grandTotal ?? 0;
+    const totalExpense = summary?.performance?.totalExpense ?? summary?.grandTotal ?? 0;
+    const netBalance = summary?.performance?.netBalance ?? totalIncome - totalExpense;
+    const marginRate = summary?.performance?.marginRate ?? 0;
+    const isPositive = netBalance >= 0;
+
     const fixedTotal = summary?.fixedTotal ?? 0;
     const currentTotal = summary?.currentTotal ?? 0;
     const fixedItems = summary?.fixedItems ?? [];
 
-    const fixedPercent = grandTotal > 0 ? Math.round((fixedTotal / grandTotal) * 100) : 0;
-    const currentPercent = grandTotal > 0 ? 100 - fixedPercent : 0;
+    const fixedPercent = totalExpense > 0 ? Math.round((fixedTotal / totalExpense) * 100) : 0;
+    const currentPercent = totalExpense > 0 ? 100 - fixedPercent : 0;
 
     return (
         <div className="d-flex flex-column gap-3">
-            {/* Tarjeta Principal de Resumen del Mes */}
+            {/* Tarjeta 1: Rendimiento Neto Mensual (Ingresos vs Egresos) */}
+            <div className="card shadow-sm border-0">
+                <div className="card-header d-flex align-items-center justify-content-between">
+                    <div className="d-flex align-items-center gap-2">
+                        <IconScale size={20} className="text-primary" />
+                        <h3 className="card-title mb-0">Rendimiento ({contextLabel})</h3>
+                    </div>
+                    <span className={`badge ${isPositive ? "bg-success-lt text-success" : "bg-danger-lt text-danger"}`}>{marginRate > 0 ? `+${marginRate}%` : `${marginRate}%`}</span>
+                </div>
+
+                <div className="card-body">
+                    <div className="text-muted small text-uppercase fw-bold mb-1">Balance Neto del Mes</div>
+                    <div className={`h2 fw-bold mb-3 ${isPositive ? "text-success" : "text-danger"}`}>{formatCurrency(netBalance)}</div>
+
+                    <div className="row g-2">
+                        <div className="col-6">
+                            <div className="border rounded p-2 bg-success-lt">
+                                <div className="d-flex align-items-center gap-1 text-success small fw-semibold">
+                                    <IconArrowUpRight size={15} />
+                                    <span>Ingresos</span>
+                                </div>
+                                <div className="fw-bold text-dark mt-1">{formatCurrency(totalIncome)}</div>
+                            </div>
+                        </div>
+
+                        <div className="col-6">
+                            <div className="border rounded p-2 bg-danger-lt">
+                                <div className="d-flex align-items-center gap-1 text-danger small fw-semibold">
+                                    <IconArrowDownRight size={15} />
+                                    <span>Egresos</span>
+                                </div>
+                                <div className="fw-bold text-dark mt-1">{formatCurrency(totalExpense)}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Tarjeta 2: Estructura de Egresos (Actuales vs Fijos) */}
             <div className="card shadow-sm border-0">
                 <div className="card-header">
                     <div className="d-flex align-items-center gap-2">
                         <IconCalendarStats size={20} className="text-primary" />
-                        <h3 className="card-title mb-0">Resumen Mensual ({contextLabel})</h3>
+                        <h3 className="card-title mb-0">Composición de Egresos</h3>
                     </div>
                 </div>
 
                 <div className="card-body">
-                    <div className="text-muted small text-uppercase fw-bold mb-1">Total Gastado en el Mes</div>
-                    <div className="h2 fw-bold text-dark mb-3">{formatCurrency(grandTotal)}</div>
-
-                    {/* Barra de distribución visual: Gastos Actuales vs Gastos Fijos */}
                     <div className="progress progress-separated mb-3" style={{ height: "8px" }}>
                         <div className="progress-bar bg-primary" role="progressbar" style={{ width: `${currentPercent}%` }} title={`Gastos Actuales: ${currentPercent}%`} />
                         <div className="progress-bar bg-warning" role="progressbar" style={{ width: `${fixedPercent}%` }} title={`Gastos Fijos: ${fixedPercent}%`} />
                     </div>
 
-                    {/* Desglose Gastos Actuales (Variables) */}
                     <div className="d-flex align-items-center justify-content-between py-2 border-bottom">
                         <div className="d-flex align-items-center gap-2">
                             <span className="avatar avatar-xs bg-primary-lt text-primary">
@@ -62,7 +100,6 @@ export const MonthlySummarySidebar = ({ summary, isLoading = false, contextLabel
                         </div>
                     </div>
 
-                    {/* Desglose Gastos Fijos (Luz, Agua, Gas, etc.) */}
                     <div className="d-flex align-items-center justify-content-between pt-2">
                         <div className="d-flex align-items-center gap-2">
                             <span className="avatar avatar-xs bg-warning-lt text-warning">
@@ -83,7 +120,7 @@ export const MonthlySummarySidebar = ({ summary, isLoading = false, contextLabel
                 </div>
             </div>
 
-            {/* Detalle rápido de Gastos Fijos del Mes (Luz, Agua, Gas, etc.) */}
+            {/* Tarjeta 3: Detalle rápido de Gastos Fijos */}
             <div className="card shadow-sm border-0">
                 <div className="card-header">
                     <div className="d-flex align-items-center gap-2">

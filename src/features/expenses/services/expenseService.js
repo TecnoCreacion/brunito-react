@@ -1,11 +1,13 @@
 import { expenseApi } from "../api/expenseApi";
-import { adaptExpenseFromApi, adaptMonthlySummaryFromApi, adaptAnnualPerformanceFromApi } from "../adapters/expenseAdapter";
+import { expenseAdapter } from "../adapters/expenseAdapter";
+import { monthlySummaryAdapter } from "../adapters/monthlySummaryAdapter";
+import { annualPerformanceAdapter } from "../adapters/annualPerformanceAdapter";
 
 export const expenseService = {
     async getExpenses(filters = {}) {
         const { data } = await expenseApi.getExpenses(filters);
         const rawList = data?.data?.data ?? data?.data ?? [];
-        return Array.isArray(rawList) ? rawList.map(adaptExpenseFromApi) : [];
+        return expenseAdapter.toFrontendList(rawList);
     },
 
     async getMonthlySummary({ companyId = null, startDate, endDate }) {
@@ -14,7 +16,7 @@ export const expenseService = {
             start_date: startDate,
             end_date: endDate,
         });
-        return adaptMonthlySummaryFromApi(data?.data ?? data);
+        return monthlySummaryAdapter.toFrontend(data?.data ?? data);
     },
 
     async getAnnualPerformance({ year, companyId = null }) {
@@ -22,17 +24,19 @@ export const expenseService = {
             year,
             ...(companyId ? { company_id: companyId } : {}),
         });
-        return adaptAnnualPerformanceFromApi(data?.data ?? data);
+        return annualPerformanceAdapter.toFrontend(data?.data ?? data);
     },
 
     async createExpense(formData) {
-        const { data } = await expenseApi.createExpense(formData);
-        return adaptExpenseFromApi(data?.data ?? data);
+        const payload = expenseAdapter.toBackend(formData);
+        const { data } = await expenseApi.createExpense(payload);
+        return expenseAdapter.toFrontend(data?.data ?? data);
     },
 
     async updateExpense(id, formData) {
-        const { data } = await expenseApi.updateExpense(id, formData);
-        return adaptExpenseFromApi(data?.data ?? data);
+        const payload = expenseAdapter.toBackend(formData);
+        const { data } = await expenseApi.updateExpense(id, payload);
+        return expenseAdapter.toFrontend(data?.data ?? data);
     },
 
     async deleteExpense(id) {

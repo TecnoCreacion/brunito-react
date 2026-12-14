@@ -1,15 +1,8 @@
 import { Modal } from "@/shared/components/Modal/Modal";
 import { Button } from "@/shared/components/Button";
 import { IconRepeat, IconReceipt, IconBuilding, IconFileText, IconNotes, IconCheck, IconCash } from "@tabler/icons-react";
+import { EXPENSE_DOCUMENT_TYPES } from "../constants/expenseConstants";
 import { useExpenseForm } from "../hooks/useExpenseForm";
-
-const DOCUMENT_TYPES = [
-    { value: "none", label: "Sin documento" },
-    { value: "receipt", label: "Boleta" },
-    { value: "invoice", label: "Factura" },
-    { value: "ticket", label: "Comprobante / Voucher" },
-    { value: "other", label: "Otro" },
-];
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat("es-CL", {
@@ -30,7 +23,7 @@ export const ExpenseFormModal = ({ isOpen, onClose, initialData = null, defaultC
     });
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} size="lg">
+        <Modal isOpen={isOpen} onClose={onClose} size="lg" disableClose={isSaving}>
             <Modal.Header>{isEditing ? "Editar Gasto" : "Registrar Nuevo Gasto"}</Modal.Header>
 
             <form onSubmit={handleSubmit} noValidate className="d-flex flex-column flex-grow-1 overflow-hidden">
@@ -61,8 +54,8 @@ export const ExpenseFormModal = ({ isOpen, onClose, initialData = null, defaultC
                                 </div>
                             )}
 
-                            {/* Concepto y Fecha */}
-                            <div className="col-12 col-md-8">
+                            {/* Concepto, Fecha y Hora */}
+                            <div className="col-12 col-md-6">
                                 <label className="form-label fw-medium">
                                     Concepto o descripción breve <span className="text-danger">*</span>
                                 </label>
@@ -70,12 +63,18 @@ export const ExpenseFormModal = ({ isOpen, onClose, initialData = null, defaultC
                                 {errors.title && <div className="invalid-feedback">{errors.title[0]}</div>}
                             </div>
 
-                            <div className="col-12 col-md-4">
+                            <div className="col-7 col-md-3">
                                 <label className="form-label fw-medium">
-                                    Fecha del gasto <span className="text-danger">*</span>
+                                    Fecha <span className="text-danger">*</span>
                                 </label>
                                 <input type="date" className={`form-control bg-light border-0 ${errors.expense_date ? "is-invalid" : ""}`} value={formData.expense_date} onChange={(e) => handleChange("expense_date", e.target.value)} disabled={isSaving} required />
                                 {errors.expense_date && <div className="invalid-feedback">{errors.expense_date[0]}</div>}
+                            </div>
+
+                            <div className="col-5 col-md-3">
+                                <label className="form-label fw-medium">Hora</label>
+                                <input type="time" className={`form-control bg-light border-0 ${errors.expense_time ? "is-invalid" : ""}`} value={formData.expense_time ?? ""} onChange={(e) => handleChange("expense_time", e.target.value)} disabled={isSaving} />
+                                {errors.expense_time && <div className="invalid-feedback">{errors.expense_time[0]}</div>}
                             </div>
 
                             {/* Clasificación: Gasto Fijo vs Variable */}
@@ -145,7 +144,7 @@ export const ExpenseFormModal = ({ isOpen, onClose, initialData = null, defaultC
                                             <IconFileText size={16} /> Tipo de documento
                                         </label>
                                         <select className="form-select" value={formData.document_type} onChange={(e) => handleChange("document_type", e.target.value)} disabled={isSaving}>
-                                            {DOCUMENT_TYPES.map((doc) => (
+                                            {EXPENSE_DOCUMENT_TYPES.map((doc) => (
                                                 <option key={doc.value} value={doc.value}>
                                                     {doc.label}
                                                 </option>

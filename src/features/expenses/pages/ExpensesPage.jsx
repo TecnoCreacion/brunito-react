@@ -1,71 +1,67 @@
-import { useState } from "react";
 import { useDocumentTitle } from "@/shared/hooks/useDocumentTitle";
 import { Button } from "@/shared/components/Button";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
-import { IconPlus, IconBuilding, IconUser, IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconPlus, IconBuilding, IconUser, IconEdit, IconTrash, IconArrowUpRight, IconArrowDownRight } from "@tabler/icons-react";
+import { IncomeFormModal } from "@/features/incomes";
+import { FINANCE_MONTHS } from "../constants/expenseConstants";
 import { useExpensesDashboard } from "../hooks/useExpensesDashboard";
 import { AnnualPerformanceChart } from "../components/AnnualPerformanceChart";
 import { MonthlySummarySidebar } from "../components/MonthlySummarySidebar";
 import { ExpenseFormModal } from "../components/ExpenseFormModal";
 
-const MONTHS = [
-    { value: 1, label: "Enero" },
-    { value: 2, label: "Febrero" },
-    { value: 3, label: "Marzo" },
-    { value: 4, label: "Abril" },
-    { value: 5, label: "Mayo" },
-    { value: 6, label: "Junio" },
-    { value: 7, label: "Julio" },
-    { value: 8, label: "Agosto" },
-    { value: 9, label: "Septiembre" },
-    { value: 10, label: "Octubre" },
-    { value: 11, label: "Noviembre" },
-    { value: 12, label: "Diciembre" },
-];
-
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
 export const ExpensesPage = () => {
-    useDocumentTitle("Control de Gastos");
+    useDocumentTitle("Finanzas y Control de Gastos");
 
-    const { userCompanies, hasCompanies, selectedYear, setSelectedYear, selectedMonth, setSelectedMonth, selectedCompanyId, setSelectedCompanyId, expenses, isLoadingExpenses, summary, isLoadingSummary, annualSeries, isLoadingAnnual, createExpense, updateExpense, deleteExpense, isSaving, isDeleting } = useExpensesDashboard();
-
-    const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingExpense, setEditingExpense] = useState(null);
-    const [expenseIdToDelete, setExpenseIdToDelete] = useState(null);
-
-    const activeCompany = userCompanies.find((c) => c.id === selectedCompanyId);
-    const contextLabel = activeCompany ? activeCompany.name : "Personal";
-    const comparisonCompany = activeCompany ?? userCompanies[0];
-
-    const handleOpenCreate = () => {
-        setEditingExpense(null);
-        setIsModalOpen(true);
-    };
-
-    const handleOpenEdit = (expense) => {
-        setEditingExpense(expense);
-        setIsModalOpen(true);
-    };
-
-    const handleConfirmDelete = async () => {
-        if (!expenseIdToDelete) return;
-        await deleteExpense(expenseIdToDelete);
-        setExpenseIdToDelete(null);
-    };
+    const {
+        userCompanies,
+        hasCompanies,
+        contextLabel,
+        comparisonCompany,
+        selectedYear,
+        setSelectedYear,
+        selectedMonth,
+        setSelectedMonth,
+        selectedCompanyId,
+        setSelectedCompanyId,
+        flowFilter,
+        setFlowFilter,
+        movements,
+        filteredMovements,
+        isLoadingMovements,
+        summary,
+        isLoadingSummary,
+        annualSeries,
+        isLoadingAnnual,
+        expenseModalState,
+        openCreateExpense,
+        closeExpenseModal,
+        incomeModalState,
+        openCreateIncome,
+        closeIncomeModal,
+        openEditMovement,
+        itemToDelete,
+        setItemToDelete,
+        confirmDeleteMovement,
+        saveExpense,
+        isSavingExpense,
+        saveIncome,
+        isSavingIncome,
+        isDeletingMovement,
+    } = useExpensesDashboard();
 
     return (
         <div className="container-fluid">
-            {/* Cabecera y Filtros de Contexto */}
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-4">
                 <div className="min-w-0">
-                    <h2 className="page-title text-black mb-1">Control de Gastos</h2>
-                    <div className="text-muted small">Gestión financiera {hasCompanies ? "personal y empresarial" : "personal"}</div>
+                    <h2 className="page-title text-black mb-1">Finanzas y Flujo Mensual</h2>
+                    <div className="text-muted small">Ingresos, egresos y rendimiento {hasCompanies ? "personal y empresarial" : "personal"}</div>
                 </div>
 
                 <div className="d-flex flex-wrap align-items-center justify-content-md-end gap-2 flex-grow-1 flex-md-grow-0">
                     {hasCompanies && (
-                        <div className="btn-group flex-wrap flex-grow-1 flex-md-grow-0" role="group" aria-label="Contexto de gastos">
+                        <div className="btn-group flex-wrap flex-grow-1 flex-md-grow-0" role="group" aria-label="Contexto financiero">
                             <button type="button" className={`btn ${selectedCompanyId === null ? "btn-primary" : "btn-outline-primary"} d-inline-flex align-items-center justify-content-center gap-1`} onClick={() => setSelectedCompanyId(null)}>
                                 <IconUser size={16} />
                                 <span>Personal</span>
@@ -79,10 +75,9 @@ export const ExpensesPage = () => {
                         </div>
                     )}
 
-                    {/* Mes y Año juntos al 100% en móvil, compactos en escritorio */}
                     <div className="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
                         <select className="form-select" value={selectedMonth} onChange={(e) => setSelectedMonth(Number(e.target.value))} aria-label="Mes">
-                            {MONTHS.map((m) => (
+                            {FINANCE_MONTHS.map((m) => (
                                 <option key={m.value} value={m.value}>
                                     {m.label}
                                 </option>
@@ -98,59 +93,97 @@ export const ExpensesPage = () => {
                         </select>
                     </div>
 
-                    <Button variant="primary" onClick={handleOpenCreate} className="d-inline-flex align-items-center justify-content-center gap-1 flex-grow-1 flex-md-grow-0 text-nowrap">
-                        <IconPlus size={16} />
-                        <span>Nuevo Gasto</span>
-                    </Button>
+                    <div className="d-flex align-items-center gap-2 flex-grow-1 flex-md-grow-0">
+                        <Button variant="success" onClick={openCreateIncome} className="d-inline-flex align-items-center justify-content-center gap-1 flex-fill text-nowrap">
+                            <IconPlus size={16} />
+                            <span>Nuevo Ingreso</span>
+                        </Button>
+
+                        <Button variant="primary" onClick={openCreateExpense} className="d-inline-flex align-items-center justify-content-center gap-1 flex-fill text-nowrap">
+                            <IconPlus size={16} />
+                            <span>Nuevo Gasto</span>
+                        </Button>
+                    </div>
                 </div>
             </div>
 
-            {/* Layout Principal: Gráfico Anual + Tabla (Izquierda) | Barra Lateral Resumen Mensual (Derecha) */}
             <div className="row g-4">
                 <div className="col-12 col-lg-8 min-w-0">
-                    <AnnualPerformanceChart data={annualSeries} year={selectedYear} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
+                    <AnnualPerformanceChart data={annualSeries} year={selectedYear} selectedCompanyId={selectedCompanyId} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
 
-                    {/* Listado de Movimientos del Contexto Activo */}
                     <div className="card shadow-sm mt-4 border-0">
-                        <div className="card-header">
-                            <h3 className="card-title mb-0">Movimientos ({contextLabel})</h3>
+                        <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <h3 className="card-title mb-0">Movimientos del Mes ({contextLabel})</h3>
+
+                            <div className="btn-group btn-group-sm" role="group" aria-label="Filtrar movimientos">
+                                <button type="button" className={`btn ${flowFilter === "all" ? "btn-dark" : "btn-outline-secondary"}`} onClick={() => setFlowFilter("all")}>
+                                    Todos ({movements.length})
+                                </button>
+                                <button type="button" className={`btn ${flowFilter === "income" ? "btn-success" : "btn-outline-success"}`} onClick={() => setFlowFilter("income")}>
+                                    Ingresos
+                                </button>
+                                <button type="button" className={`btn ${flowFilter === "expense" ? "btn-danger" : "btn-outline-danger"}`} onClick={() => setFlowFilter("expense")}>
+                                    Egresos
+                                </button>
+                            </div>
                         </div>
 
                         <div className="table-responsive">
                             <table className="table table-vcenter card-table">
                                 <thead>
                                     <tr>
-                                        <th>Fecha</th>
+                                        <th>Fecha / Hora</th>
                                         <th>Concepto</th>
-                                        <th>Tipo</th>
-                                        <th className="text-end">Total</th>
+                                        <th>Clasificación</th>
+                                        <th className="text-end">Monto</th>
+                                        <th className="text-end">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {isLoadingExpenses ? (
+                                    {isLoadingMovements ? (
                                         <tr>
-                                            <td colSpan="4" className="text-center py-4 text-muted">
-                                                Cargando movimientos...
+                                            <td colSpan="5" className="text-center py-4 text-muted">
+                                                Cargando movimientos del mes...
                                             </td>
                                         </tr>
-                                    ) : expenses.length === 0 ? (
+                                    ) : filteredMovements.length === 0 ? (
                                         <tr>
-                                            <td colSpan="4" className="text-center py-4 text-muted">
-                                                No hay gastos registrados en este contexto.
+                                            <td colSpan="5" className="text-center py-4 text-muted">
+                                                No hay movimientos registrados en este período y contexto.
                                             </td>
                                         </tr>
                                     ) : (
-                                        expenses.map((expense) => (
-                                            <tr key={expense.id}>
-                                                <td className="text-muted">{expense.expenseDate}</td>
-                                                <td>
-                                                    <div className="fw-medium">{expense.title}</div>
-                                                    {expense.category && <div className="text-muted small">{expense.category.name}</div>}
-                                                </td>
-                                                <td>{expense.isFixed ? <span className="badge bg-warning-lt text-warning">Gasto Fijo</span> : <span className="badge bg-primary-lt text-primary">Gasto Actual</span>}</td>
-                                                <td className="text-end fw-bold">{formatCurrency(expense.total)}</td>
-                                            </tr>
-                                        ))
+                                        filteredMovements.map((item) => {
+                                            const isIncome = item.flowType === "income";
+
+                                            return (
+                                                <tr key={`${item.flowType}-${item.id}`}>
+                                                    <td className="text-muted text-nowrap">
+                                                        <div>{item.movementDate}</div>
+                                                        {item.movementTime && <div className="small text-secondary">{item.movementTime} hrs</div>}
+                                                    </td>
+                                                    <td>
+                                                        <div className="fw-medium d-flex align-items-center gap-1">
+                                                            {isIncome ? <IconArrowUpRight size={15} className="text-success flex-shrink-0" /> : <IconArrowDownRight size={15} className="text-danger flex-shrink-0" />}
+                                                            <span>{item.title}</span>
+                                                        </div>
+                                                        {item.category && <div className="text-muted small">{item.category.name}</div>}
+                                                    </td>
+                                                    <td>{isIncome ? item.isRecurring ? <span className="badge bg-success-lt text-success">Ingreso Fijo</span> : <span className="badge bg-teal-lt text-teal">Ingreso Variable</span> : item.isFixed ? <span className="badge bg-warning-lt text-warning">Gasto Fijo</span> : <span className="badge bg-primary-lt text-primary">Gasto Actual</span>}</td>
+                                                    <td className={`text-end fw-bold text-nowrap ${isIncome ? "text-success" : "text-dark"}`}>{isIncome ? `+${formatCurrency(item.total)}` : `-${formatCurrency(item.total)}`}</td>
+                                                    <td className="text-end text-nowrap">
+                                                        <div className="btn-group btn-group-sm">
+                                                            <button type="button" className="btn btn-outline-secondary" title="Editar movimiento" onClick={() => openEditMovement(item)}>
+                                                                <IconEdit size={14} />
+                                                            </button>
+                                                            <button type="button" className="btn btn-outline-danger" title="Eliminar movimiento" onClick={() => setItemToDelete(item)}>
+                                                                <IconTrash size={14} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
                                     )}
                                 </tbody>
                             </table>
@@ -158,25 +191,16 @@ export const ExpensesPage = () => {
                     </div>
                 </div>
 
-                {/* Barra Lateral: Resumen Mensual (Gastos Actuales vs Gastos Fijos) */}
                 <div className="col-12 col-lg-4">
                     <MonthlySummarySidebar summary={summary} isLoading={isLoadingSummary} contextLabel={contextLabel} />
                 </div>
             </div>
 
-            <ExpenseFormModal
-                isOpen={isModalOpen}
-                onClose={() => {
-                    setIsModalOpen(false);
-                    setEditingExpense(null);
-                }}
-                initialData={editingExpense}
-                defaultCompanyId={selectedCompanyId}
-                companies={userCompanies}
-                onSubmit={editingExpense ? updateExpense : createExpense}
-                isSaving={isSaving}
-            />
-            <ConfirmDialog isOpen={Boolean(expenseIdToDelete)} title="Eliminar gasto" message="¿Estás seguro de que deseas eliminar este gasto? Podrás recuperarlo desde la papelera." variant="danger" confirmLabel="Eliminar" loading={isDeleting} onConfirm={handleConfirmDelete} onCancel={() => setExpenseIdToDelete(null)} />
+            <ExpenseFormModal isOpen={expenseModalState.isOpen} onClose={closeExpenseModal} initialData={expenseModalState.editingItem} defaultCompanyId={selectedCompanyId} companies={userCompanies} onSubmit={saveExpense} isSaving={isSavingExpense} />
+
+            <IncomeFormModal isOpen={incomeModalState.isOpen} onClose={closeIncomeModal} initialData={incomeModalState.editingItem} defaultCompanyId={selectedCompanyId} companies={userCompanies} onSubmit={saveIncome} isSaving={isSavingIncome} />
+
+            <ConfirmDialog isOpen={Boolean(itemToDelete)} title={itemToDelete?.flowType === "income" ? "Eliminar ingreso" : "Eliminar gasto"} message={`¿Estás seguro de que deseas eliminar "${itemToDelete?.title || ""}"? Podrás recuperarlo desde la papelera.`} variant="danger" confirmLabel="Eliminar" loading={isDeletingMovement} onConfirm={confirmDeleteMovement} onCancel={() => setItemToDelete(null)} />
         </div>
     );
 };

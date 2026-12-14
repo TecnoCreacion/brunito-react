@@ -1,0 +1,27 @@
+export const createMonthlySummaryModel = (data = {}) => ({
+    grandTotal: Number(data.grandTotal ?? 0),
+    netTotal: Number(data.netTotal ?? 0),
+    taxesTotal: Number(data.taxesTotal ?? 0),
+    fixedTotal: Number(data.fixedTotal ?? 0),
+    currentTotal: Number(data.currentTotal ?? 0),
+    pendingReimbursements: Number(data.pendingReimbursements ?? 0),
+    count: Number(data.count ?? 0),
+    fixedItems: Array.isArray(data.fixedItems) ? data.fixedItems : [],
+    byCategory: Array.isArray(data.byCategory) ? data.byCategory : [],
+    incomes: {
+        netTotal: Number(data.incomes?.netTotal ?? 0),
+        taxesTotal: Number(data.incomes?.taxesTotal ?? 0),
+        grandTotal: Number(data.incomes?.grandTotal ?? 0),
+        recurringTotal: Number(data.incomes?.recurringTotal ?? 0),
+        variableTotal: Number(data.incomes?.variableTotal ?? 0),
+        count: Number(data.incomes?.count ?? 0),
+        recurringItems: Array.isArray(data.incomes?.recurringItems) ? data.incomes.recurringItems : [],
+    },
+    performance: {
+        totalIncome: Number(data.performance?.totalIncome ?? 0),
+        totalExpense: Number(data.performance?.totalExpense ?? 0),
+        netBalance: Number(data.performance?.netBalance ?? 0),
+        marginRate: Number(data.performance?.marginRate ?? 0),
+        isPositive: Boolean(data.performance?.isPositive ?? true),
+    },
+});

@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { useAuth } from "@/features/auth/hooks/useAuth";
+import { useAuth } from "@/shared/contexts/AuthContext";
+import { useIncomesQuery, useCreateIncomeMutation, useUpdateIncomeMutation, useDeleteIncomeMutation } from "@/features/incomes";
 import { useExpensesQuery } from "../queries/useExpensesQuery";
 import { useExpenseSummaryQuery } from "../queries/useExpenseSummaryQuery";
 import { useAnnualExpensesQuery } from "../queries/useAnnualExpensesQuery";
@@ -14,10 +15,19 @@ export const useExpensesDashboard = () => {
 
     const now = new Date();
     const [selectedYear, setSelectedYear] = useState(now.getFullYear());
-    const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1); // 1 - 12
-    const [selectedCompanyId, setSelectedCompanyId] = useState(null); // null = Personal
+    const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
+    const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+    const [flowFilter, setFlowFilter] = useState("all"); // "all" | "income" | "expense"
+
+    // Estados de modales y confirmación encapsulados en el hook
+    const [expenseModalState, setExpenseModalState] = useState({ isOpen: false, editingItem: null });
+    const [incomeModalState, setIncomeModalState] = useState({ isOpen: false, editingItem: null });
+    const [itemToDelete, setItemToDelete] = useState(null);
 
     const activeCompanyId = hasCompanies ? selectedCompanyId : null;
+    const activeCompany = userCompanies.find((c) => c.id === activeCompanyId) ?? null;
+    const contextLabel = activeCompany ? activeCompany.name : "Personal";
+    const comparisonCompany = activeCompany ?? userCompanies[0] ?? null;
 
     const { startDate, endDate } = useMemo(() => {
         const paddedMonth = String(selectedMonth).padStart(2, "0");
@@ -28,47 +38,113 @@ export const useExpensesDashboard = () => {
         };
     }, [selectedYear, selectedMonth]);
 
-    const expensesQuery = useExpensesQuery({
-        ...(activeCompanyId ? { company_id: activeCompanyId } : {}),
-    });
+    const periodFilters = useMemo(
+        () => ({
+            ...(activeCompanyId ? { company_id: activeCompanyId } : {}),
+            start_date: startDate,
+            end_date: endDate,
+        }),
+        [activeCompanyId, startDate, endDate],
+    );
 
-    const summaryQuery = useExpenseSummaryQuery({
-        companyId: activeCompanyId,
-        startDate,
-        endDate,
-    });
-
-    // Para el gráfico anual, si tiene empresas enviamos la activa (o la primera) para comparar Personal vs Empresa
-    const comparisonCompanyId = activeCompanyId ?? (hasCompanies ? userCompanies[0].id : null);
-
+    const expensesQuery = useExpensesQuery(periodFilters);
+    const incomesQuery = useIncomesQuery(periodFilters);
+    const summaryQuery = useExpenseSummaryQuery({ companyId: activeCompanyId, startDate, endDate });
     const annualQuery = useAnnualExpensesQuery({
         year: selectedYear,
-        companyId: comparisonCompanyId,
+        companyId: activeCompanyId ?? (hasCompanies ? userCompanies[0].id : null),
     });
 
-    const createMutation = useCreateExpenseMutation();
-    const updateMutation = useUpdateExpenseMutation();
-    const deleteMutation = useDeleteExpenseMutation();
+    const movements = useMemo(() => {
+        const expenses = expensesQuery.data ?? [];
+        const incomes = incomesQuery.data ?? [];
+
+        return [...expenses, ...incomes].sort((a, b) => {
+            const dateTimeA = `${a.movementDate || ""} ${a.movementTime || "00:00"}`;
+            const dateTimeB = `${b.movementDate || ""} ${b.movementTime || "00:00"}`;
+            const diff = dateTimeB.localeCompare(dateTimeA);
+            if (diff !== 0) return diff;
+            return Number(b.id || 0) - Number(a.id || 0);
+        });
+    }, [expensesQuery.data, incomesQuery.data]);
+
+    const filteredMovements = useMemo(() => {
+        if (flowFilter === "all") return movements;
+        return movements.filter((item) => item.flowType === flowFilter);
+    }, [movements, flowFilter]);
+
+    const createExpenseMutation = useCreateExpenseMutation();
+    const updateExpenseMutation = useUpdateExpenseMutation();
+    const deleteExpenseMutation = useDeleteExpenseMutation();
+
+    const createIncomeMutation = useCreateIncomeMutation();
+    const updateIncomeMutation = useUpdateIncomeMutation();
+    const deleteIncomeMutation = useDeleteIncomeMutation();
+
+    const openCreateExpense = () => setExpenseModalState({ isOpen: true, editingItem: null });
+    const openCreateIncome = () => setIncomeModalState({ isOpen: true, editingItem: null });
+    const closeExpenseModal = () => setExpenseModalState({ isOpen: false, editingItem: null });
+    const closeIncomeModal = () => setIncomeModalState({ isOpen: false, editingItem: null });
+
+    const openEditMovement = (movement) => {
+        if (movement.flowType === "income") {
+            setIncomeModalState({ isOpen: true, editingItem: movement });
+        } else {
+            setExpenseModalState({ isOpen: true, editingItem: movement });
+        }
+    };
+
+    const confirmDeleteMovement = async () => {
+        if (!itemToDelete) return;
+        if (itemToDelete.flowType === "income") {
+            await deleteIncomeMutation.mutateAsync(itemToDelete.id);
+        } else {
+            await deleteExpenseMutation.mutateAsync(itemToDelete.id);
+        }
+        setItemToDelete(null);
+    };
 
     return {
         userCompanies,
         hasCompanies,
+        contextLabel,
+        comparisonCompany,
         selectedYear,
         setSelectedYear,
         selectedMonth,
         setSelectedMonth,
         selectedCompanyId: activeCompanyId,
         setSelectedCompanyId,
-        expenses: expensesQuery.data ?? [],
-        isLoadingExpenses: expensesQuery.isLoading,
+        flowFilter,
+        setFlowFilter,
+
+        movements,
+        filteredMovements,
+        isLoadingMovements: expensesQuery.isLoading || incomesQuery.isLoading,
+
         summary: summaryQuery.data,
         isLoadingSummary: summaryQuery.isLoading,
         annualSeries: annualQuery.data ?? [],
         isLoadingAnnual: annualQuery.isLoading,
-        createExpense: createMutation.mutateAsync,
-        updateExpense: updateMutation.mutateAsync,
-        deleteExpense: deleteMutation.mutateAsync,
-        isSaving: createMutation.isPending || updateMutation.isPending,
-        isDeleting: deleteMutation.isPending,
+
+        expenseModalState,
+        openCreateExpense,
+        closeExpenseModal,
+        incomeModalState,
+        openCreateIncome,
+        closeIncomeModal,
+        openEditMovement,
+
+        itemToDelete,
+        setItemToDelete,
+        confirmDeleteMovement,
+
+        saveExpense: expenseModalState.editingItem ? updateExpenseMutation.mutateAsync : createExpenseMutation.mutateAsync,
+        isSavingExpense: createExpenseMutation.isPending || updateExpenseMutation.isPending,
+
+        saveIncome: incomeModalState.editingItem ? updateIncomeMutation.mutateAsync : createIncomeMutation.mutateAsync,
+        isSavingIncome: createIncomeMutation.isPending || updateIncomeMutation.isPending,
+
+        isDeletingMovement: deleteExpenseMutation.isPending || deleteIncomeMutation.isPending,
     };
 };

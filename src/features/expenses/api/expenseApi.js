@@ -1,6 +1,7 @@
 import { apiClient } from "@/config/axios";
 
 export const expenseApi = {
+    // Egresos y Rendimiento Consolidado
     getExpenses: (params = {}) => apiClient.get("/expenses", { params }),
     searchExpenses: (payload = {}) => apiClient.post("/expenses/search", payload),
     getMonthlySummary: (params = {}) => apiClient.get("/expenses/summary", { params }),
