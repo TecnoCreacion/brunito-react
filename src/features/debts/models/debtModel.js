@@ -1,8 +1,11 @@
+import { DEBT_DIRECTIONS } from "../constants/debtConstants";
+
 export const createDebtModel = (data = {}) => ({
     id: data.id ?? null,
     userId: data.userId ?? null,
     companyId: data.companyId ?? null,
     storeId: data.storeId ?? null,
+    direction: data.direction ?? DEBT_DIRECTIONS.PAYABLE,
     title: data.title ?? "",
     creditorName: data.creditorName ?? "",
     creditorType: data.creditorType ?? "other",
@@ -33,12 +36,14 @@ export const createDebtModel = (data = {}) => ({
     store: data.store ?? null,
     installments: Array.isArray(data.installments) ? data.installments : [],
     expenses: Array.isArray(data.expenses) ? data.expenses : [],
+    incomes: Array.isArray(data.incomes) ? data.incomes : [],
     createdAt: data.createdAt ?? null,
 });
 
 export const INITIAL_DEBT_FORM = {
     companyId: null,
     storeId: null,
+    direction: DEBT_DIRECTIONS.PAYABLE,
     title: "",
     creditorName: "",
     creditorType: "bank",

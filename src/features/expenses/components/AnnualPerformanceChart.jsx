@@ -3,7 +3,16 @@ import { IconChartBar } from "@tabler/icons-react";
 
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
-export const AnnualPerformanceChart = ({ data = [], year, selectedCompanyId = null, hasCompanies = false, companyName = "Empresa", isLoading = false }) => {
+export const AnnualPerformanceChart = ({
+    data = [], // Contenido
+    year,
+    selectedMonth = 0,
+    onSelectMonth = null,
+    selectedCompanyId = null,
+    hasCompanies = false,
+    companyName = "Empresa",
+    isLoading = false,
+}) => {
     const [chartMode, setChartMode] = useState("cashflow"); // "cashflow" (Ingresos vs Egresos) | "context" (Personal vs Empresa)
     const safeData = Array.isArray(data) ? data : [];
 
@@ -104,9 +113,28 @@ export const AnnualPerformanceChart = ({ data = [], year, selectedCompanyId = nu
                             const vals = getMonthValues(item);
                             const primaryHeight = Math.round((Math.abs(vals.primary) / maxVal) * 165);
                             const secondaryHeight = Math.round((Math.abs(vals.secondary) / maxVal) * 165);
+                            const isSelected = selectedMonth === item.month;
+                            const isDimmed = selectedMonth !== 0 && !isSelected;
 
                             return (
-                                <div key={item.month} className="d-flex flex-column align-items-center h-100 justify-content-end overflow-hidden">
+                                <div
+                                    key={item.month}
+                                    role={onSelectMonth ? "button" : undefined}
+                                    tabIndex={onSelectMonth ? 0 : undefined}
+                                    onClick={() => onSelectMonth?.(isSelected ? 0 : item.month)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            onSelectMonth?.(isSelected ? 0 : item.month);
+                                        }
+                                    }}
+                                    className={`d-flex flex-column align-items-center h-100 justify-content-end overflow-hidden rounded px-1 ${isSelected ? "bg-primary-lt" : ""}`}
+                                    style={{
+                                        cursor: onSelectMonth ? "pointer" : "default",
+                                        opacity: isDimmed ? 0.45 : 1,
+                                        transition: "opacity 0.2s ease, background-color 0.2s ease",
+                                    }}
+                                >
                                     <div className="d-flex align-items-end justify-content-center w-100" style={{ height: "175px", gap: "2px" }}>
                                         <div
                                             className={`${vals.primary < 0 ? "bg-warning" : legendConfig.primaryBadge} rounded-top`}
@@ -129,7 +157,7 @@ export const AnnualPerformanceChart = ({ data = [], year, selectedCompanyId = nu
                                         />
                                     </div>
 
-                                    <span className="text-muted fw-medium mt-2 text-center w-100 text-truncate" style={{ fontSize: "0.7rem" }}>
+                                    <span className={`mt-2 text-center w-100 text-truncate ${isSelected ? "text-primary fw-bold" : "text-muted fw-medium"}`} style={{ fontSize: "0.7rem" }}>
                                         <span className="d-none d-sm-inline">{item.label}</span>
                                         <span className="d-inline d-sm-none">{String(item.label || "").charAt(0)}</span>
                                     </span>

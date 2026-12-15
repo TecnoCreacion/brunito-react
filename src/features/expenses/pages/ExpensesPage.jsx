@@ -8,6 +8,7 @@ import { useExpensesDashboard } from "../hooks/useExpensesDashboard";
 import { AnnualPerformanceChart } from "../components/AnnualPerformanceChart";
 import { MonthlySummarySidebar } from "../components/MonthlySummarySidebar";
 import { ExpenseFormModal } from "../components/ExpenseFormModal";
+import { MonthlyEvolutionChart } from "../components/MonthlyEvolutionChart";
 
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
@@ -19,6 +20,8 @@ export const ExpensesPage = () => {
         hasCompanies,
         contextLabel,
         comparisonCompany,
+        isAnnualView,
+        periodLabel,
         selectedYear,
         setSelectedYear,
         selectedMonth,
@@ -55,7 +58,7 @@ export const ExpensesPage = () => {
         <div className="container-fluid">
             <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-4">
                 <div className="min-w-0">
-                    <h2 className="page-title text-black mb-1">Finanzas y Flujo Mensual</h2>
+                    <h2 className="page-title text-black mb-1">{isAnnualView ? `Rendimiento Anual (${selectedYear})` : `Detalle Financiero — ${periodLabel}`}</h2>
                     <div className="text-muted small">Ingresos, egresos y rendimiento {hasCompanies ? "personal y empresarial" : "personal"}</div>
                 </div>
 
@@ -109,7 +112,11 @@ export const ExpensesPage = () => {
 
             <div className="row g-4">
                 <div className="col-12 col-lg-8 min-w-0">
-                    <AnnualPerformanceChart data={annualSeries} year={selectedYear} selectedCompanyId={selectedCompanyId} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
+                    {isAnnualView ? (
+                        <AnnualPerformanceChart data={annualSeries} year={selectedYear} selectedMonth={selectedMonth} onSelectMonth={setSelectedMonth} selectedCompanyId={selectedCompanyId} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
+                    ) : (
+                        <MonthlyEvolutionChart movements={movements} year={selectedYear} month={selectedMonth} monthLabel={FINANCE_MONTHS.find((m) => m.value === selectedMonth)?.label || ""} contextLabel={contextLabel} onBackToAnnual={() => setSelectedMonth(0)} isLoading={isLoadingMovements} />
+                    )}
 
                     <div className="card shadow-sm mt-4 border-0">
                         <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -192,7 +199,7 @@ export const ExpensesPage = () => {
                 </div>
 
                 <div className="col-12 col-lg-4">
-                    <MonthlySummarySidebar summary={summary} isLoading={isLoadingSummary} contextLabel={contextLabel} />
+                    <MonthlySummarySidebar summary={summary} isLoading={isLoadingSummary} contextLabel={`${periodLabel} · ${contextLabel}`} />
                 </div>
             </div>
 

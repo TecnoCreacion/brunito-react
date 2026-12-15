@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { useIncomesQuery, useCreateIncomeMutation, useUpdateIncomeMutation, useDeleteIncomeMutation } from "@/features/incomes";
+import { ANNUAL_PERIOD_VALUE, FINANCE_MONTHS } from "../constants/expenseConstants";
 import { useExpensesQuery } from "../queries/useExpensesQuery";
 import { useExpenseSummaryQuery } from "../queries/useExpenseSummaryQuery";
 import { useAnnualExpensesQuery } from "../queries/useAnnualExpensesQuery";
@@ -15,28 +16,41 @@ export const useExpensesDashboard = () => {
 
     const now = new Date();
     const [selectedYear, setSelectedYear] = useState(now.getFullYear());
-    const [selectedMonth, setSelectedMonth] = useState(now.getMonth() + 1);
+    const [selectedMonth, setSelectedMonth] = useState(ANNUAL_PERIOD_VALUE); // Predeterminado: Anual (0)
     const [selectedCompanyId, setSelectedCompanyId] = useState(null);
-    const [flowFilter, setFlowFilter] = useState("all"); // "all" | "income" | "expense"
+    const [flowFilter, setFlowFilter] = useState("all");
 
-    // Estados de modales y confirmación encapsulados en el hook
     const [expenseModalState, setExpenseModalState] = useState({ isOpen: false, editingItem: null });
     const [incomeModalState, setIncomeModalState] = useState({ isOpen: false, editingItem: null });
     const [itemToDelete, setItemToDelete] = useState(null);
 
+    const isAnnualView = selectedMonth === ANNUAL_PERIOD_VALUE;
     const activeCompanyId = hasCompanies ? selectedCompanyId : null;
     const activeCompany = userCompanies.find((c) => c.id === activeCompanyId) ?? null;
     const contextLabel = activeCompany ? activeCompany.name : "Personal";
     const comparisonCompany = activeCompany ?? userCompanies[0] ?? null;
 
+    const periodLabel = useMemo(() => {
+        if (isAnnualView) return `Año ${selectedYear}`;
+        const monthObj = FINANCE_MONTHS.find((m) => m.value === selectedMonth);
+        return `${monthObj?.label || ""} ${selectedYear}`;
+    }, [isAnnualView, selectedMonth, selectedYear]);
+
     const { startDate, endDate } = useMemo(() => {
+        if (isAnnualView) {
+            return {
+                startDate: `${selectedYear}-01-01`,
+                endDate: `${selectedYear}-12-31`,
+            };
+        }
+
         const paddedMonth = String(selectedMonth).padStart(2, "0");
         const lastDay = new Date(selectedYear, selectedMonth, 0).getDate();
         return {
             startDate: `${selectedYear}-${paddedMonth}-01`,
             endDate: `${selectedYear}-${paddedMonth}-${String(lastDay).padStart(2, "0")}`,
         };
-    }, [selectedYear, selectedMonth]);
+    }, [isAnnualView, selectedYear, selectedMonth]);
 
     const periodFilters = useMemo(
         () => ({
@@ -109,6 +123,8 @@ export const useExpensesDashboard = () => {
         hasCompanies,
         contextLabel,
         comparisonCompany,
+        isAnnualView,
+        periodLabel,
         selectedYear,
         setSelectedYear,
         selectedMonth,
@@ -117,16 +133,13 @@ export const useExpensesDashboard = () => {
         setSelectedCompanyId,
         flowFilter,
         setFlowFilter,
-
         movements,
         filteredMovements,
         isLoadingMovements: expensesQuery.isLoading || incomesQuery.isLoading,
-
         summary: summaryQuery.data,
         isLoadingSummary: summaryQuery.isLoading,
         annualSeries: annualQuery.data ?? [],
         isLoadingAnnual: annualQuery.isLoading,
-
         expenseModalState,
         openCreateExpense,
         closeExpenseModal,
@@ -134,17 +147,13 @@ export const useExpensesDashboard = () => {
         openCreateIncome,
         closeIncomeModal,
         openEditMovement,
-
         itemToDelete,
         setItemToDelete,
         confirmDeleteMovement,
-
         saveExpense: expenseModalState.editingItem ? updateExpenseMutation.mutateAsync : createExpenseMutation.mutateAsync,
         isSavingExpense: createExpenseMutation.isPending || updateExpenseMutation.isPending,
-
         saveIncome: incomeModalState.editingItem ? updateIncomeMutation.mutateAsync : createIncomeMutation.mutateAsync,
         isSavingIncome: createIncomeMutation.isPending || updateIncomeMutation.isPending,
-
         isDeletingMovement: deleteExpenseMutation.isPending || deleteIncomeMutation.isPending,
     };
 };

@@ -1,4 +1,5 @@
 import { createInstallmentModel } from "../models/installmentModel";
+import { DEBT_DIRECTIONS } from "../constants/debtConstants";
 
 export const installmentAdapter = {
     toFrontend: (raw) => {
@@ -12,20 +13,26 @@ export const installmentAdapter = {
             userId: entity.user_id ?? null,
             companyId: entity.company_id ?? null,
             expenseId: entity.expense_id ?? null,
+            incomeId: entity.income_id ?? null,
             installmentNumber: entity.installment_number ?? entity.number ?? 1,
             dueDate: entity.due_date ?? entity.date_due ?? "",
-            paidDate: entity.paid_date ?? entity.date_paid ?? null,
+            paidDate: entity.paid_date ?? entity.date_paid ?? entity.paid_at ?? null,
             principalAmount: entity.principal_amount ?? 0,
             interestAmount: entity.interest_amount ?? 0,
             feeAmount: entity.fee_amount ?? 0,
             totalAmount: entity.total_amount ?? entity.amount ?? 0,
             paidAmount: entity.paid_amount ?? 0,
             status: entity.status ?? "pending",
+            paymentReference: entity.payment_reference ?? "",
+            receiptPath: entity.receipt_path ?? null,
+            receiptName: entity.receipt_name ?? null,
+            receiptUrl: entity.receipt_url ?? null,
             notes: entity.notes ?? "",
             debt: entity.debt
                 ? {
                       id: entity.debt.id,
-                      title: entity.debt.title || entity.debt.creditor_name || `Deuda #${entity.debt.id}`,
+                      direction: entity.debt.direction ?? DEBT_DIRECTIONS.PAYABLE,
+                      title: entity.debt.title || entity.debt.creditor_name || `Compromiso #${entity.debt.id}`,
                       creditorName: entity.debt.creditor_name || "",
                       currency: entity.debt.currency || "CLP",
                   }

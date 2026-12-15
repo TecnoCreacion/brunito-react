@@ -5,12 +5,30 @@ export const DEBT_PERMISSIONS = {
     DELETE: "debts.delete",
 };
 
+export const DEBT_DIRECTIONS = {
+    PAYABLE: "payable", // Deuda por pagar (Yo debo -> genera gasto en Expenses)
+    RECEIVABLE: "receivable", // Cuenta por cobrar (Me deben -> genera ingreso en Incomes)
+};
+
+export const DEBT_DIRECTION_META = {
+    payable: {
+        label: "Por Pagar",
+        shortLabel: "Debo",
+        badgeClass: "bg-red-lt text-red",
+    },
+    receivable: {
+        label: "Por Cobrar",
+        shortLabel: "Me deben",
+        badgeClass: "bg-teal-lt text-teal",
+    },
+};
+
 export const CREDITOR_TYPES = [
     { value: "bank", label: "Banco / Financiera" },
     { value: "credit_card", label: "Tarjeta de Crédito" },
     { value: "supplier", label: "Proveedor / Comercio" },
-    { value: "person", label: "Persona / Préstamo Directo" },
-    { value: "other", label: "Otro Acreedor" },
+    { value: "person", label: "Persona / Cliente / Socio" },
+    { value: "other", label: "Otro" },
 ];
 
 export const PAYMENT_MODES = [
@@ -36,5 +54,5 @@ export const INSTALLMENT_STATUS_META = {
 export const CALCULATION_SOURCE_LABELS = {
     manual: "Valor ingresado manualmente",
     formula: "Calculado con tasa e interés",
-    historical_estimate: "Estimado según historial del acreedor",
+    historical_estimate: "Estimado según historial",
 };

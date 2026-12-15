@@ -31,7 +31,7 @@ export const APP_MENU = [
         id: "commerce",
         label: "Catálogo",
         children: [
-            { label: "Productos y Precios", to: "/products", isReady: true, badge: "Alfa", badgeVariant: "purple" },
+            { label: "Productos y Precios", to: "/products", isReady: true, badge: "Beta", badgeVariant: "purple" },
             { label: "Promociones", to: "/promotions", isReady: false },
             { label: "Biblioteca y Contenidos", to: "/libraries", isReady: false },
         ],

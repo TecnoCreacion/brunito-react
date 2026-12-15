@@ -1,4 +1,7 @@
+export const ANNUAL_PERIOD_VALUE = 0;
+
 export const FINANCE_MONTHS = [
+    { value: ANNUAL_PERIOD_VALUE, label: "Anual (Todo el año)" },
     { value: 1, label: "Enero" },
     { value: 2, label: "Febrero" },
     { value: 3, label: "Marzo" },

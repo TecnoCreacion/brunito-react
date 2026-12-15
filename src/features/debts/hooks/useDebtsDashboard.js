@@ -13,6 +13,7 @@ import { DEBT_PERMISSIONS } from "../constants/debtConstants";
 export const useDebtsDashboard = () => {
     const { companies = [], isLoading: isLoadingCompanies } = useCompanies();
     const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+    const [directionFilter, setDirectionFilter] = useState(""); // "" (Todas) | "payable" | "receivable"
     const [statusFilter, setStatusFilter] = useState("");
 
     const selectedCompany = useMemo(() => companies.find((c) => Number(c.id) === Number(selectedCompanyId)) ?? null, [companies, selectedCompanyId]);
@@ -45,6 +46,7 @@ export const useDebtsDashboard = () => {
     } = useDebtsQuery({
         companyId: selectedCompanyId,
         status: statusFilter,
+        direction: directionFilter,
     });
 
     const { data: summary, isLoading: isLoadingSummary } = useDebtsSummaryQuery({
@@ -64,6 +66,8 @@ export const useDebtsDashboard = () => {
         selectedCompanyId,
         selectedCompany,
         setSelectedCompanyId,
+        directionFilter,
+        setDirectionFilter,
         statusFilter,
         setStatusFilter,
         permissions,

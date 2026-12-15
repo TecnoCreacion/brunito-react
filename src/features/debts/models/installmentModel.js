@@ -8,6 +8,7 @@ export const createInstallmentModel = (data = {}) => {
         userId: data.userId ?? null,
         companyId: data.companyId ?? null,
         expenseId: data.expenseId ?? null,
+        incomeId: data.incomeId ?? null,
         installmentNumber: Number(data.installmentNumber ?? data.number ?? 1),
         dueDate: data.dueDate ?? data.dateDue ?? "",
         paidDate: data.paidDate ?? data.datePaid ?? null,
@@ -18,6 +19,10 @@ export const createInstallmentModel = (data = {}) => {
         paidAmount,
         remainingAmount: Math.max(0, Number((totalAmount - paidAmount).toFixed(2))),
         status: data.status ?? "pending",
+        paymentReference: data.paymentReference ?? "",
+        receiptPath: data.receiptPath ?? null,
+        receiptName: data.receiptName ?? null,
+        receiptUrl: data.receiptUrl ?? null,
         notes: data.notes ?? "",
         debt: data.debt ?? null,
     };

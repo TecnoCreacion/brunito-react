@@ -1,4 +1,5 @@
 import { createDebtModel } from "../models/debtModel";
+import { DEBT_DIRECTIONS } from "../constants/debtConstants";
 import { installmentAdapter } from "./installmentAdapter";
 
 export const debtAdapter = {
@@ -12,6 +13,7 @@ export const debtAdapter = {
             userId: entity.user_id ?? null,
             companyId: entity.company_id ?? null,
             storeId: entity.store_id ?? null,
+            direction: entity.direction ?? DEBT_DIRECTIONS.PAYABLE,
             title: entity.title ?? "",
             creditorName: entity.creditor_name ?? "",
             creditorType: entity.creditor_type ?? "other",
@@ -42,6 +44,7 @@ export const debtAdapter = {
             store: entity.store ? { id: entity.store.id, name: entity.store.name } : null,
             installments: Array.isArray(entity.installments) ? installmentAdapter.toFrontendList(entity.installments) : [],
             expenses: Array.isArray(entity.expenses) ? entity.expenses : [],
+            incomes: Array.isArray(entity.incomes) ? entity.incomes : [],
             createdAt: entity.created_at ?? null,
         });
     },
@@ -54,6 +57,7 @@ export const debtAdapter = {
     toBackend: (formData) => ({
         company_id: formData.companyId ? Number(formData.companyId) : null,
         store_id: formData.storeId ? Number(formData.storeId) : null,
+        direction: formData.direction || DEBT_DIRECTIONS.PAYABLE,
         title: String(formData.title ?? "").trim(),
         creditor_name: String(formData.creditorName ?? "").trim(),
         creditor_type: formData.creditorType || "other",
@@ -87,6 +91,18 @@ export const debtAdapter = {
     toSummaryFrontend: (raw = {}) => {
         const data = raw?.data ?? raw;
         return {
+            payableTotal: Number(data.payable_total ?? 0),
+            payablePaid: Number(data.payable_paid ?? 0),
+            payableRemaining: Number(data.payable_remaining ?? 0),
+            payableActiveCount: Number(data.payable_active_count ?? 0),
+
+            receivableTotal: Number(data.receivable_total ?? 0),
+            receivablePaid: Number(data.receivable_paid ?? 0),
+            receivableRemaining: Number(data.receivable_remaining ?? 0),
+            receivableActiveCount: Number(data.receivable_active_count ?? 0),
+
+            netPosition: Number(data.net_position ?? 0),
+
             totalPrincipal: Number(data.total_principal ?? 0),
             totalDebt: Number(data.total_debt ?? 0),
             totalPaid: Number(data.total_paid ?? 0),

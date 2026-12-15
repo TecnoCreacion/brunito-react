@@ -1,6 +1,34 @@
 import { debtsApi } from "../api/debtsApi";
 import { debtAdapter } from "../adapters/debtAdapter";
 
+const buildPaymentPayload = (paymentForm = {}, includeInstallmentId = false) => {
+    const base = {
+        ...(includeInstallmentId && paymentForm.installmentId ? { installment_id: Number(paymentForm.installmentId) } : {}),
+        ...(paymentForm.amount !== undefined && paymentForm.amount !== "" ? { amount: parseFloat(paymentForm.amount) || 0 } : {}),
+        paid_date: paymentForm.paidDate || new Date().toISOString().split("T")[0],
+        register_expense: Boolean(paymentForm.registerExpense ?? true),
+        ...(paymentForm.categoryId ? { category_id: Number(paymentForm.categoryId) } : {}),
+        ...(paymentForm.accountId ? { account_id: Number(paymentForm.accountId) } : {}),
+        ...(paymentForm.bankAccountId ? { bank_account_id: Number(paymentForm.bankAccountId) } : {}),
+        ...(paymentForm.bankCardId ? { bank_card_id: Number(paymentForm.bankCardId) } : {}),
+        ...(paymentForm.paymentReference ? { payment_reference: String(paymentForm.paymentReference).trim() } : {}),
+        ...(paymentForm.notes ? { notes: String(paymentForm.notes).trim() } : {}),
+    };
+
+    if (!(paymentForm.receiptFile instanceof File)) {
+        return base;
+    }
+
+    const formData = new FormData();
+    Object.entries(base).forEach(([key, value]) => {
+        if (value === null || value === undefined) return;
+        formData.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+    });
+    formData.append("receipt", paymentForm.receiptFile);
+
+    return formData;
+};
+
 export const debtService = {
     async getDebts(params = {}) {
         const { data } = await debtsApi.getDebts(params);
@@ -52,34 +80,13 @@ export const debtService = {
     },
 
     async registerPayment({ debtId, paymentForm }) {
-        const payload = {
-            ...(paymentForm.installmentId ? { installment_id: Number(paymentForm.installmentId) } : {}),
-            amount: parseFloat(paymentForm.amount) || 0,
-            paid_date: paymentForm.paidDate || new Date().toISOString().split("T")[0],
-            register_expense: Boolean(paymentForm.registerExpense ?? true),
-            ...(paymentForm.categoryId ? { category_id: Number(paymentForm.categoryId) } : {}),
-            ...(paymentForm.accountId ? { account_id: Number(paymentForm.accountId) } : {}),
-            ...(paymentForm.bankAccountId ? { bank_account_id: Number(paymentForm.bankAccountId) } : {}),
-            ...(paymentForm.bankCardId ? { bank_card_id: Number(paymentForm.bankCardId) } : {}),
-            notes: paymentForm.notes ? String(paymentForm.notes).trim() : null,
-        };
-
+        const payload = buildPaymentPayload(paymentForm, true);
         const { data } = await debtsApi.registerPayment(debtId, payload);
         return debtAdapter.toFrontend(data);
     },
 
     async payInstallment({ installmentId, paymentForm = {} }) {
-        const payload = {
-            ...(paymentForm.amount ? { amount: parseFloat(paymentForm.amount) } : {}),
-            paid_date: paymentForm.paidDate || new Date().toISOString().split("T")[0],
-            register_expense: Boolean(paymentForm.registerExpense ?? true),
-            ...(paymentForm.categoryId ? { category_id: Number(paymentForm.categoryId) } : {}),
-            ...(paymentForm.accountId ? { account_id: Number(paymentForm.accountId) } : {}),
-            ...(paymentForm.bankAccountId ? { bank_account_id: Number(paymentForm.bankAccountId) } : {}),
-            ...(paymentForm.bankCardId ? { bank_card_id: Number(paymentForm.bankCardId) } : {}),
-            notes: paymentForm.notes ? String(paymentForm.notes).trim() : null,
-        };
-
+        const payload = buildPaymentPayload(paymentForm, false);
         const { data } = await debtsApi.payInstallment(installmentId, payload);
         return debtAdapter.toFrontend(data);
     },
