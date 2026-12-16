@@ -91,7 +91,19 @@ export const AppNavbar = ({ notificationsState = {} }) => {
                     </h1>
 
                     <div className="navbar-nav flex-row order-md-last align-items-center gap-1">
-                        <NotificationBellDropdown items={notificationsState.items} unreadCount={notificationsState.unreadCount} onMarkAsRead={notificationsState.markAsRead} onMarkAllAsRead={notificationsState.markAllAsRead} isMarkingAll={notificationsState.isMarkingAll} onAcceptInvitation={notificationsState.acceptInvitation} onRejectInvitation={notificationsState.rejectInvitation} isResponding={notificationsState.isRespondingInvitation} respondingCompanyId={notificationsState.respondingCompanyId} />
+                        <NotificationBellDropdown
+                            items={notificationsState.items}
+                            unreadCount={notificationsState.unreadCount}
+                            onMarkAsRead={notificationsState.markAsRead}
+                            onMarkAllAsRead={notificationsState.markAllAsRead}
+                            isMarkingAll={notificationsState.isMarkingAll}
+                            onRespondInvitation={notificationsState.respondInvitation}
+                            respondingTargetKey={notificationsState.respondingTargetKey}
+                            onAcceptInvitation={notificationsState.acceptInvitation}
+                            onRejectInvitation={notificationsState.rejectInvitation}
+                            isResponding={notificationsState.isRespondingInvitation}
+                            respondingCompanyId={notificationsState.respondingCompanyId}
+                        />
 
                         <div className="nav-item dropdown">
                             <button type="button" className="nav-link d-flex lh-1 text-reset p-0 btn btn-link text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false">

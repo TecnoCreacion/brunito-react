@@ -16,6 +16,8 @@ import { productsRoutes } from "@/features/products";
 import { employeesRoutes } from "@/features/employees";
 import { payrollsRoutes } from "@/features/payrolls";
 import { debtsRoutes } from "@/features/debts";
+import { familiesRoutes } from "@/features/families";
+import { ServerErrorPage, errorRoutes } from "@/features/errors";
 
 export const routeConfig = [
     {
@@ -35,7 +37,8 @@ export const routeConfig = [
                     ...productsRoutes, // Gestor de productos
                     ...employeesRoutes, // Gestor de trabajadores
                     ...payrollsRoutes, // Entrega de informes de remuneraciones
-                    ...debtsRoutes, // Gestor de deudas
+                    ...debtsRoutes, // Gestor del modulo deudas
+                    ...familiesRoutes, // Gestor del modulo familias
                 ],
             },
         ],
@@ -57,4 +60,6 @@ export const routeConfig = [
         element: <PublicLayout />,
         children: [{ path: "/", element: <HomePage /> }],
     },
+    // 4. Pantallas de error HTTP (403, 404, 500, /en-construccion y comodín *)
+    ...errorRoutes,
 ];

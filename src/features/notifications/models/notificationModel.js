@@ -5,9 +5,16 @@ export const createNotificationModel = (raw = {}) => ({
     title: raw.title ?? "Notificación",
     message: raw.message ?? "",
     status: raw.status ?? null, // 'pending' | 'accepted' | 'rejected' | 'canceled' | null
+    // Empresa
     companyId: raw.companyId ?? null,
     companyName: raw.companyName ?? "",
     positionName: raw.positionName ?? "",
+    // Familia
+    familyId: raw.familyId ?? null,
+    familyName: raw.familyName ?? "",
+    memberId: raw.memberId ?? null,
+    relationshipLabel: raw.relationshipLabel ?? "",
+    // Común
     invitedByName: raw.invitedByName ?? "",
     actionUrl: raw.actionUrl ?? null,
     isRead: Boolean(raw.isRead ?? false),

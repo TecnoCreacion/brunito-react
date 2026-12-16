@@ -1,7 +1,44 @@
 import moment from "moment";
 import { IconBell, IconChecks, IconCheck, IconX } from "@tabler/icons-react";
 
-export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAsRead, onMarkAllAsRead, isMarkingAll = false, onAcceptInvitation, onRejectInvitation, isResponding = false, respondingCompanyId = null }) => {
+const INVITATION_CATEGORY_META = {
+    company_invitation: {
+        getTargetKey: (item) => `company-${item.companyId}`,
+        unreadBgClass: "bg-primary-lt",
+        dotClass: "bg-primary",
+        acceptBtnClass: "btn-primary",
+        acceptLabel: "Aceptar",
+        acceptedLabel: "Aceptada",
+    },
+    family_invitation: {
+        getTargetKey: (item) => `family-${item.familyId}`,
+        unreadBgClass: "bg-teal-lt",
+        dotClass: "bg-teal",
+        acceptBtnClass: "btn-teal",
+        acceptLabel: "Autorizar",
+        acceptedLabel: "Vinculada",
+    },
+};
+
+export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAsRead, onMarkAllAsRead, isMarkingAll = false, onRespondInvitation, onAcceptInvitation, onRejectInvitation, respondingTargetKey = null, isResponding = false, respondingCompanyId = null }) => {
+    const handleDecision = (e, item, decision) => {
+        e.stopPropagation();
+
+        if (onRespondInvitation) {
+            onRespondInvitation(item, decision);
+            return;
+        }
+
+        // Retrocompatibilidad con handlers legados de empresa
+        if (item.category === "company_invitation") {
+            if (decision === "accept") {
+                onAcceptInvitation?.(item.companyId);
+            } else {
+                onRejectInvitation?.(item.companyId);
+            }
+        }
+    };
+
     return (
         <div className="nav-item dropdown me-2">
             <button type="button" className="nav-link px-2 position-relative btn btn-link text-reset text-decoration-none d-inline-flex align-items-center justify-content-center" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-label="Mostrar notificaciones" aria-expanded="false">
@@ -39,13 +76,17 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
                             <div className="list-group-item text-center text-muted py-4 small">No tienes notificaciones recientes.</div>
                         ) : (
                             items.map((item) => {
-                                const isPendingInvite = item.category === "company_invitation" && item.status === "pending";
-                                const isCurrentLoading = isResponding && Number(respondingCompanyId) === Number(item.companyId);
+                                const categoryMeta = INVITATION_CATEGORY_META[item.category] || null;
+                                const isActionableCategory = Boolean(categoryMeta);
+                                const isPendingInvite = isActionableCategory && item.status === "pending";
+
+                                const targetKey = categoryMeta?.getTargetKey(item) ?? null;
+                                const isCurrentLoading = isResponding && ((respondingTargetKey && respondingTargetKey === targetKey) || (item.category === "company_invitation" && Number(respondingCompanyId) === Number(item.companyId)));
 
                                 return (
                                     <div
                                         key={item.id}
-                                        className={`list-group-item ${!item.isRead ? "bg-primary-lt" : ""}`}
+                                        className={`list-group-item ${!item.isRead ? categoryMeta?.unreadBgClass || "bg-primary-lt" : ""}`}
                                         onClick={() => {
                                             if (!item.isRead && !isPendingInvite) {
                                                 onMarkAsRead?.(item.id);
@@ -55,43 +96,27 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
                                     >
                                         <div className="d-flex justify-content-between align-items-start gap-2">
                                             <div className="fw-semibold text-dark small">{item.title}</div>
-                                            {!item.isRead && <span className="badge bg-primary badge-dot flex-shrink-0 mt-1" />}
+                                            {!item.isRead && <span className={`badge ${categoryMeta?.dotClass || "bg-primary"} badge-dot flex-shrink-0 mt-1`} />}
                                         </div>
 
                                         <div className="text-muted small mt-1">{item.message}</div>
 
                                         {isPendingInvite && (
                                             <div className="d-flex align-items-center gap-2 mt-2">
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-xs btn-primary d-inline-flex align-items-center gap-1"
-                                                    disabled={isCurrentLoading}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        onAcceptInvitation?.(item.companyId);
-                                                    }}
-                                                >
+                                                <button type="button" className={`btn btn-xs ${categoryMeta.acceptBtnClass} d-inline-flex align-items-center gap-1`} disabled={isCurrentLoading} onClick={(e) => handleDecision(e, item, "accept")}>
                                                     <IconCheck size={13} />
-                                                    <span>Aceptar</span>
+                                                    <span>{categoryMeta.acceptLabel}</span>
                                                 </button>
-                                                <button
-                                                    type="button"
-                                                    className="btn btn-xs btn-outline-secondary d-inline-flex align-items-center gap-1"
-                                                    disabled={isCurrentLoading}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        onRejectInvitation?.(item.companyId);
-                                                    }}
-                                                >
+                                                <button type="button" className="btn btn-xs btn-outline-secondary d-inline-flex align-items-center gap-1" disabled={isCurrentLoading} onClick={(e) => handleDecision(e, item, "reject")}>
                                                     <IconX size={13} />
                                                     <span>Rechazar</span>
                                                 </button>
                                             </div>
                                         )}
 
-                                        {item.category === "company_invitation" && item.status && item.status !== "pending" && (
+                                        {isActionableCategory && item.status && item.status !== "pending" && (
                                             <div className="mt-1">
-                                                <span className={`badge ${item.status === "accepted" ? "bg-success-lt text-success" : "bg-secondary-lt text-secondary"}`}>{item.status === "accepted" ? "Aceptada" : "Rechazada"}</span>
+                                                <span className={`badge ${item.status === "accepted" ? "bg-success-lt text-success" : "bg-secondary-lt text-secondary"}`}>{item.status === "accepted" ? categoryMeta.acceptedLabel : "Rechazada"}</span>
                                             </div>
                                         )}
 

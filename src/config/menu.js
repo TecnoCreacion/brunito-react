@@ -18,6 +18,12 @@ export const APP_MENU = [
         isReady: true,
     },
     {
+        id: "families",
+        label: "Mi Familia",
+        to: "/families",
+        isReady: true,
+    },
+    {
         id: "finance",
         label: "Finanzas",
         children: [
@@ -50,7 +56,6 @@ export const APP_MENU = [
         children: [
             { label: "Empresas", to: "/companies", isReady: true },
             { label: "Tiendas y Sucursales", to: "/stores", isReady: true },
-            { label: "Familias", to: "/families", isReady: false },
             { label: "Usuarios", to: "/users", isReady: false },
             { label: "Roles y Perfiles", to: "/roles", isReady: false },
         ],

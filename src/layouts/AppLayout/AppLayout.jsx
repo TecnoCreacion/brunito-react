@@ -12,7 +12,12 @@ export const AppLayout = () => {
 
             {/* <Sidebar /> Aquí irá el menú lateral dinámico en el futuro */}
             <div className="page-wrapper">
-                <PendingInvitationsBanner invitations={notificationsState.companyInvitations} onAccept={notificationsState.acceptInvitation} onReject={notificationsState.rejectInvitation} isResponding={notificationsState.isRespondingInvitation} respondingCompanyId={notificationsState.respondingCompanyId} />
+                <PendingInvitationsBanner
+                    invitations={notificationsState.pendingInvitations} // Invitaciones
+                    onRespond={notificationsState.respondInvitation}
+                    isResponding={notificationsState.isRespondingInvitation}
+                    respondingTargetKey={notificationsState.respondingTargetKey}
+                />
 
                 <div className="page-body">
                     {/* Aquí se renderizarán los módulos del ERP (Usuarios, Empresas, etc.) */}
