@@ -7,9 +7,8 @@ export const useUpdateDebtMutation = () => {
 
     return useMutation({
         mutationFn: ({ id, data }) => debtService.updateDebt(id, data),
-        onSuccess: (_, { id }) => {
+        onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: debtsKeys.all });
-            queryClient.invalidateQueries({ queryKey: debtsKeys.detail(id) });
         },
     });
 };

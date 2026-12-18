@@ -1,7 +1,8 @@
 export const createExpenseModel = (data = {}) => ({
     id: data.id ?? null,
-    flowType: "expense",
     userId: data.userId ?? null,
+    recurringExpenseId: data.recurringExpenseId ?? null,
+    flowType: "expense",
     companyId: data.companyId ?? null,
     expenseKind: data.expenseKind ?? "operational",
     title: data.title ?? "",

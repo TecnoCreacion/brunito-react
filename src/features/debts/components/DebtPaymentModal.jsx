@@ -11,11 +11,18 @@ const formatCurrency = (val, currency = "CLP") =>
         maximumFractionDigits: currency === "CLP" ? 0 : 2,
     }).format(val || 0);
 
+const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset() * 60000;
+    return new Date(now.getTime() - offset).toISOString().slice(0, 16);
+};
+
 export const DebtPaymentModal = ({ isOpen, onClose, debt = null, preselectedInstallment = null, onSubmit, isSaving = false }) => {
     const [form, setForm] = useState({
         installmentId: "",
         amount: "",
         paidDate: new Date().toISOString().split("T")[0],
+        paidAt: getCurrentDateTimeLocal(),
         registerExpense: true,
         paymentReference: "",
         receiptFile: null,
@@ -39,6 +46,7 @@ export const DebtPaymentModal = ({ isOpen, onClose, debt = null, preselectedInst
                 installmentId: target ? String(target.id) : "",
                 amount: target ? String(target.remainingAmount) : String(debt.remainingAmount),
                 paidDate: today,
+                paidAt: getCurrentDateTimeLocal(),
                 registerExpense: true,
                 paymentReference: "",
                 receiptFile: null,
@@ -49,6 +57,7 @@ export const DebtPaymentModal = ({ isOpen, onClose, debt = null, preselectedInst
                 installmentId: "",
                 amount: String(debt.remainingAmount),
                 paidDate: today,
+                paidAt: getCurrentDateTimeLocal(),
                 registerExpense: true,
                 paymentReference: "",
                 receiptFile: null,
@@ -150,8 +159,8 @@ export const DebtPaymentModal = ({ isOpen, onClose, debt = null, preselectedInst
                         </div>
 
                         <div className="col-12 col-md-6">
-                            <label className="form-label required">Fecha de {isReceivable ? "cobro" : "pago"}</label>
-                            <input type="date" className="form-control" disabled={isSaving} value={form.paidDate} onChange={(e) => setForm((prev) => ({ ...prev, paidDate: e.target.value }))} />
+                            <label className="form-label required">Fecha y hora de {isReceivable ? "cobro" : "pago"}</label>
+                            <input type="datetime-local" className="form-control" disabled={isSaving} value={form.paidAt} onChange={(e) => setForm((prev) => ({ ...prev, paidAt: e.target.value }))} />
                         </div>
 
                         <div className="col-12">

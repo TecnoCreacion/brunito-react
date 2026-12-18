@@ -8,6 +8,7 @@ import { useAnnualExpensesQuery } from "../queries/useAnnualExpensesQuery";
 import { useCreateExpenseMutation } from "../mutations/useCreateExpenseMutation";
 import { useUpdateExpenseMutation } from "../mutations/useUpdateExpenseMutation";
 import { useDeleteExpenseMutation } from "../mutations/useDeleteExpenseMutation";
+import { useCategoriesQuery } from "@/features/categories";
 
 export const useExpensesDashboard = () => {
     const { user } = useAuth();
@@ -23,6 +24,13 @@ export const useExpensesDashboard = () => {
     const [expenseModalState, setExpenseModalState] = useState({ isOpen: false, editingItem: null });
     const [incomeModalState, setIncomeModalState] = useState({ isOpen: false, editingItem: null });
     const [itemToDelete, setItemToDelete] = useState(null);
+
+    const categoryParams = {
+        ...(selectedCompanyId !== null ? { company_id: selectedCompanyId } : {}),
+        type: "expense",
+    };
+
+    const { data: categories = [], isLoading: isLoadingCategories } = useCategoriesQuery(categoryParams);
 
     const isAnnualView = selectedMonth === ANNUAL_PERIOD_VALUE;
     const activeCompanyId = hasCompanies ? selectedCompanyId : null;
@@ -120,6 +128,8 @@ export const useExpensesDashboard = () => {
 
     return {
         userCompanies,
+        categories,
+        isLoadingCategories,
         hasCompanies,
         contextLabel,
         comparisonCompany,

@@ -1,12 +1,25 @@
 import { debtsApi } from "../api/debtsApi";
 import { debtAdapter } from "../adapters/debtAdapter";
+import { debtHistoryAdapter } from "../adapters/debtHistoryAdapter";
+
+const normalizePaidAt = (paidAt) => {
+    if (!paidAt) return null;
+    const raw = String(paidAt).trim().replace("T", " ");
+    // Si viene como "YYYY-MM-DD HH:mm", agregar ":00" para MySQL DATETIME
+    return raw.length === 16 ? `${raw}:00` : raw;
+};
 
 const buildPaymentPayload = (paymentForm = {}, includeInstallmentId = false) => {
+    const normalizedPaidAt = normalizePaidAt(paymentForm.paidAt);
+    const derivedPaidDate = normalizedPaidAt ? normalizedPaidAt.slice(0, 10) : paymentForm.paidDate || new Date().toISOString().split("T")[0];
+
     const base = {
         ...(includeInstallmentId && paymentForm.installmentId ? { installment_id: Number(paymentForm.installmentId) } : {}),
         ...(paymentForm.amount !== undefined && paymentForm.amount !== "" ? { amount: parseFloat(paymentForm.amount) || 0 } : {}),
-        paid_date: paymentForm.paidDate || new Date().toISOString().split("T")[0],
+        ...(normalizedPaidAt ? { paid_at: normalizedPaidAt } : {}),
+        paid_date: derivedPaidDate,
         register_expense: Boolean(paymentForm.registerExpense ?? true),
+        ...(paymentForm.paymentMethod ? { payment_method: String(paymentForm.paymentMethod).trim() } : {}),
         ...(paymentForm.categoryId ? { category_id: Number(paymentForm.categoryId) } : {}),
         ...(paymentForm.accountId ? { account_id: Number(paymentForm.accountId) } : {}),
         ...(paymentForm.bankAccountId ? { bank_account_id: Number(paymentForm.bankAccountId) } : {}),
@@ -24,7 +37,7 @@ const buildPaymentPayload = (paymentForm = {}, includeInstallmentId = false) => 
         if (value === null || value === undefined) return;
         formData.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
     });
-    formData.append("receipt", paymentForm.receiptFile);
+    formData.append("receipt_file", paymentForm.receiptFile);
 
     return formData;
 };
@@ -89,5 +102,10 @@ export const debtService = {
         const payload = buildPaymentPayload(paymentForm, false);
         const { data } = await debtsApi.payInstallment(installmentId, payload);
         return debtAdapter.toFrontend(data);
+    },
+
+    async getDebtHistory(id) {
+        const { data } = await debtsApi.getDebtHistory(id);
+        return debtHistoryAdapter.toFrontendList(data);
     },
 };

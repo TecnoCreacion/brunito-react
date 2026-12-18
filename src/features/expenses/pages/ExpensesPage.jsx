@@ -9,6 +9,7 @@ import { AnnualPerformanceChart } from "../components/AnnualPerformanceChart";
 import { MonthlySummarySidebar } from "../components/MonthlySummarySidebar";
 import { ExpenseFormModal } from "../components/ExpenseFormModal";
 import { MonthlyEvolutionChart } from "../components/MonthlyEvolutionChart";
+import { RecurringExpensesSection } from "../components/RecurringExpensesSection";
 
 const formatCurrency = (amount) => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(amount || 0);
 
@@ -17,6 +18,8 @@ export const ExpensesPage = () => {
 
     const {
         userCompanies,
+        categories,
+        isLoadingCategories,
         hasCompanies,
         contextLabel,
         comparisonCompany,
@@ -113,10 +116,29 @@ export const ExpensesPage = () => {
             <div className="row g-4">
                 <div className="col-12 col-lg-8 min-w-0">
                     {isAnnualView ? (
-                        <AnnualPerformanceChart data={annualSeries} year={selectedYear} selectedMonth={selectedMonth} onSelectMonth={setSelectedMonth} selectedCompanyId={selectedCompanyId} hasCompanies={hasCompanies} companyName={comparisonCompany?.name || "Empresa"} isLoading={isLoadingAnnual} />
+                        <AnnualPerformanceChart
+                            data={annualSeries} // Calculos
+                            year={selectedYear}
+                            selectedMonth={selectedMonth}
+                            onSelectMonth={setSelectedMonth}
+                            selectedCompanyId={selectedCompanyId}
+                            hasCompanies={hasCompanies}
+                            companyName={comparisonCompany?.name || "Empresa"}
+                            isLoading={isLoadingAnnual}
+                        />
                     ) : (
-                        <MonthlyEvolutionChart movements={movements} year={selectedYear} month={selectedMonth} monthLabel={FINANCE_MONTHS.find((m) => m.value === selectedMonth)?.label || ""} contextLabel={contextLabel} onBackToAnnual={() => setSelectedMonth(0)} isLoading={isLoadingMovements} />
+                        <MonthlyEvolutionChart
+                            movements={movements} // Lista de movimientos
+                            year={selectedYear}
+                            month={selectedMonth}
+                            monthLabel={FINANCE_MONTHS.find((m) => m.value === selectedMonth)?.label || ""}
+                            contextLabel={contextLabel}
+                            onBackToAnnual={() => setSelectedMonth(0)}
+                            isLoading={isLoadingMovements}
+                        />
                     )}
+
+                    <RecurringExpensesSection selectedCompanyId={selectedCompanyId} companies={userCompanies} categories={categories} />
 
                     <div className="card shadow-sm mt-4 border-0">
                         <div className="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -199,7 +221,11 @@ export const ExpensesPage = () => {
                 </div>
 
                 <div className="col-12 col-lg-4">
-                    <MonthlySummarySidebar summary={summary} isLoading={isLoadingSummary} contextLabel={`${periodLabel} · ${contextLabel}`} />
+                    <MonthlySummarySidebar
+                        summary={summary} // Calculos desde la base de datos
+                        isLoading={isLoadingSummary}
+                        contextLabel={`${periodLabel} · ${contextLabel}`}
+                    />
                 </div>
             </div>
 

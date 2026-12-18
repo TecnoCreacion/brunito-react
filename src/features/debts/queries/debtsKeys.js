@@ -6,4 +6,5 @@ export const debtsKeys = {
     summary: (filters) => [...debtsKeys.summaries(), filters],
     details: () => [...debtsKeys.all, "detail"],
     detail: (id) => [...debtsKeys.details(), String(id)],
+    history: (id) => [...debtsKeys.detail(id), "history"],
 };

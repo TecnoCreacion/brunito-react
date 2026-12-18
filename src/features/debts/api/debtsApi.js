@@ -8,6 +8,7 @@ export const debtsApi = {
     getSummary: (params = {}) => apiClient.get("/debts/summary", { params }),
     simulateDebt: (payload) => apiClient.post("/debts/simulate", payload),
     getDebtById: (id) => apiClient.get(`/debts/${id}`),
+    getDebtHistory: (id) => apiClient.get(`/debts/${id}/history`),
     createDebt: (payload) => apiClient.post("/debts", payload),
     updateDebt: (id, payload) => apiClient.put(`/debts/${id}`, payload),
     deleteDebt: (id) => apiClient.delete(`/debts/${id}`),

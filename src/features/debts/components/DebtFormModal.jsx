@@ -16,7 +16,7 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
     const isEditing = Boolean(initialData?.id);
     const hasPayments = isEditing && (Number(initialData?.paidAmount || 0) > 0 || (initialData?.installments || []).some((i) => ["paid", "partial"].includes(i.status)));
 
-    const [formData, setFormData] = useState(INITIAL_DEBT_FORM);
+    const [formData, setFormData] = useState({ ...INITIAL_DEBT_FORM, total: "" });
     const [simulation, setSimulation] = useState(null);
     const [errors, setErrors] = useState({});
 
@@ -40,6 +40,7 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
                 creditorType: initialData.creditorType ?? "bank",
                 paymentMode: initialData.paymentMode ?? "installments",
                 amount: initialData.amount ? String(initialData.amount) : "",
+                total: initialData.total ? String(initialData.total) : initialData.amount ? String(initialData.amount) : "",
                 taxes: initialData.taxes ? String(initialData.taxes) : "0",
                 interestRate: initialData.interestRate !== null && initialData.interestRate !== undefined ? String(initialData.interestRate) : "",
                 bankFees: initialData.bankFees ? String(initialData.bankFees) : "0",
@@ -57,6 +58,7 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
 
             setFormData({
                 ...INITIAL_DEBT_FORM,
+                total: "",
                 companyId: defaultCompanyId ?? null,
                 direction: defaultDirection || DEBT_DIRECTIONS.PAYABLE,
                 dateFirst: nextMonth.toISOString().split("T")[0],
@@ -97,7 +99,12 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
             nextErrors.amount = "El monto debe ser mayor a 0.";
         }
 
-        if (formData.paymentMode === "installments") {
+        if (hasPayments) {
+            const numericTotal = Number(formData.total);
+            if (!formData.total || Number.isNaN(numericTotal) || numericTotal <= 0) {
+                nextErrors.total = "El monto total debe ser mayor a 0.";
+            }
+        } else if (formData.paymentMode === "installments") {
             if (!formData.installmentNumber || Number(formData.installmentNumber) < 1) {
                 nextErrors.installmentNumber = "Debe tener al menos 1 cuota.";
             }
@@ -126,7 +133,11 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
 
             <form onSubmit={handleFormSubmit} noValidate>
                 <Modal.Body>
-                    {hasPayments && <div className="alert alert-info py-2 small mb-3">Este registro ya tiene cuotas pagadas o abonos. Solo puedes editar sus datos descriptivos.</div>}
+                    {hasPayments && (
+                        <div className="alert alert-info py-2 small mb-3">
+                            Este registro ya tiene cuotas pagadas o abonos. Puedes editar sus datos descriptivos y el <strong>total del compromiso</strong>; las cuotas ya ingresadas se tomarán como referencia pero no serán editadas.
+                        </div>
+                    )}
 
                     <div className="row g-3">
                         <div className="col-12">
@@ -197,62 +208,70 @@ export const DebtFormModal = ({ isOpen, onClose, initialData = null, defaultComp
                             {errors.amount && <div className="invalid-feedback">{errors.amount}</div>}
                         </div>
 
-                        <div className="col-12 col-md-4">
-                            <label className="form-label">Interés mensual (%)</label>
-                            <input type="number" step="0.01" min="0" max="100" disabled={hasPayments} placeholder="Opcional" className="form-control" value={formData.interestRate} onChange={(e) => handleChange("interestRate", e.target.value)} />
-                        </div>
+                        {hasPayments ? (
+                            <div className="col-12 col-md-8">
+                                <label className="form-label required">Total actualizado ({currency})</label>
+                                <input type="number" step="0.01" min="0.01" className={`form-control ${errors.total ? "is-invalid" : ""}`} value={formData.total} onChange={(e) => handleChange("total", e.target.value)} />
+                                {errors.total ? <div className="invalid-feedback">{errors.total}</div> : <div className="form-text">Las cuotas ya ingresadas se tomarán como referencia pero no serán editadas.</div>}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="col-12 col-md-4">
+                                    <label className="form-label">Interés mensual (%)</label>
+                                    <input type="number" step="0.01" min="0" max="100" placeholder="Opcional" className="form-control" value={formData.interestRate} onChange={(e) => handleChange("interestRate", e.target.value)} />
+                                </div>
 
-                        <div className="col-12 col-md-4">
-                            <label className="form-label">Cargos / Comisiones</label>
-                            <input type="number" step="0.01" min="0" disabled={hasPayments} className="form-control" value={formData.bankFees} onChange={(e) => handleChange("bankFees", e.target.value)} />
-                        </div>
+                                <div className="col-12 col-md-4">
+                                    <label className="form-label">Cargos / Comisiones</label>
+                                    <input type="number" step="0.01" min="0" className="form-control" value={formData.bankFees} onChange={(e) => handleChange("bankFees", e.target.value)} />
+                                </div>
+                            </>
+                        )}
 
-                        {formData.paymentMode === "installments" && (
+                        {formData.paymentMode === "installments" && !hasPayments && (
                             <>
                                 <div className="col-12 col-md-4">
                                     <label className="form-label required">N° de cuotas</label>
-                                    <input type="number" min="1" max="360" disabled={hasPayments} className={`form-control ${errors.installmentNumber ? "is-invalid" : ""}`} value={formData.installmentNumber} onChange={(e) => handleChange("installmentNumber", e.target.value)} />
+                                    <input type="number" min="1" max="360" className={`form-control ${errors.installmentNumber ? "is-invalid" : ""}`} value={formData.installmentNumber} onChange={(e) => handleChange("installmentNumber", e.target.value)} />
                                     {errors.installmentNumber && <div className="invalid-feedback">{errors.installmentNumber}</div>}
                                 </div>
 
                                 <div className="col-12 col-md-4">
                                     <label className="form-label">Valor cuota manual (opcional)</label>
-                                    <input type="number" step="0.01" min="0" disabled={hasPayments} placeholder="Auto si vacío" className="form-control" value={formData.installmentAmount} onChange={(e) => handleChange("installmentAmount", e.target.value)} />
+                                    <input type="number" step="0.01" min="0" placeholder="Auto si vacío" className="form-control" value={formData.installmentAmount} onChange={(e) => handleChange("installmentAmount", e.target.value)} />
                                 </div>
 
                                 <div className="col-12 col-md-4">
                                     <label className="form-label required">1er vencimiento</label>
-                                    <input type="date" disabled={hasPayments} className={`form-control ${errors.dateFirst ? "is-invalid" : ""}`} value={formData.dateFirst} onChange={(e) => handleChange("dateFirst", e.target.value)} />
+                                    <input type="date" className={`form-control ${errors.dateFirst ? "is-invalid" : ""}`} value={formData.dateFirst} onChange={(e) => handleChange("dateFirst", e.target.value)} />
                                     {errors.dateFirst && <div className="invalid-feedback">{errors.dateFirst}</div>}
                                 </div>
 
-                                {!hasPayments && (
-                                    <div className="col-12">
-                                        <div className="card bg-light border-0">
-                                            <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                                                <div>
-                                                    {simulation ? (
-                                                        <div className="small">
-                                                            <span className="text-muted">Cuota estimada: </span>
-                                                            <strong className="text-primary fs-4">{formatCurrency(simulation.installmentAmount, currency)}</strong>
-                                                            <span className="text-muted ms-2">(Total: {formatCurrency(simulation.total, currency)})</span>
-                                                            <div className="text-muted" style={{ fontSize: "0.75rem" }}>
-                                                                {CALCULATION_SOURCE_LABELS[simulation.calculationSource] || ""}
-                                                            </div>
+                                <div className="col-12">
+                                    <div className="card bg-light border-0">
+                                        <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                            <div>
+                                                {simulation ? (
+                                                    <div className="small">
+                                                        <span className="text-muted">Cuota estimada: </span>
+                                                        <strong className="text-primary fs-4">{formatCurrency(simulation.installmentAmount, currency)}</strong>
+                                                        <span className="text-muted ms-2">(Total: {formatCurrency(simulation.total, currency)})</span>
+                                                        <div className="text-muted" style={{ fontSize: "0.75rem" }}>
+                                                            {CALCULATION_SOURCE_LABELS[simulation.calculationSource] || ""}
                                                         </div>
-                                                    ) : (
-                                                        <span className="text-muted small">Simula el valor de cada cuota según interés, cargos o historial.</span>
-                                                    )}
-                                                </div>
-
-                                                <Button type="button" size="sm" variant="outline-primary" onClick={handleSimulate} disabled={isSimulating} className="d-inline-flex align-items-center gap-1">
-                                                    <IconCalculator size={15} />
-                                                    <span>{isSimulating ? "Calculando..." : "Simular Cuota"}</span>
-                                                </Button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-muted small">Simula el valor de cada cuota según interés, cargos o historial.</span>
+                                                )}
                                             </div>
+
+                                            <Button type="button" size="sm" variant="outline-primary" onClick={handleSimulate} disabled={isSimulating} className="d-inline-flex align-items-center gap-1">
+                                                <IconCalculator size={15} />
+                                                <span>{isSimulating ? "Calculando..." : "Simular Cuota"}</span>
+                                            </Button>
                                         </div>
                                     </div>
-                                )}
+                                </div>
                             </>
                         )}
 

@@ -12,6 +12,22 @@ const formatCurrency = (val, currency = "CLP") =>
         maximumFractionDigits: currency === "CLP" ? 0 : 2,
     }).format(val || 0);
 
+const formatPaidDateTime = (paidAt, paidDate) => {
+    if (paidAt) {
+        const d = new Date(String(paidAt).replace(" ", "T"));
+        if (!Number.isNaN(d.getTime())) {
+            return d.toLocaleString("es-CL", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+            });
+        }
+    }
+    return paidDate || null;
+};
+
 export const DebtDetailModal = ({ isOpen, onClose, debtId, canPay = true, onPayInstallment }) => {
     const { data: debt, isLoading } = useDebtDetailQuery(isOpen ? debtId : null);
 
@@ -88,9 +104,9 @@ export const DebtDetailModal = ({ isOpen, onClose, debtId, canPay = true, onPayI
                                                     <td>{inst.installmentNumber}</td>
                                                     <td className="text-muted text-nowrap">
                                                         <div>{inst.dueDate || "-"}</div>
-                                                        {inst.paidDate && (
+                                                        {(inst.paidAt || inst.paidDate) && (
                                                             <div className="small text-success">
-                                                                {isReceivable ? "Cobrado:" : "Pagado:"} {inst.paidDate}
+                                                                {isReceivable ? "Cobrado:" : "Pagado:"} {formatPaidDateTime(inst.paidAt, inst.paidDate)}
                                                             </div>
                                                         )}
                                                     </td>

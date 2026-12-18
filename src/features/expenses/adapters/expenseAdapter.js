@@ -10,6 +10,7 @@ export const expenseAdapter = {
 
         return createExpenseModel({
             id: raw.id,
+            recurringExpenseId: raw.recurring_expense_id ?? null,
             userId: raw.user_id,
             companyId: raw.company_id ?? null,
             expenseKind: raw.expense_kind || "operational",

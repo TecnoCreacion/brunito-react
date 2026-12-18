@@ -7,9 +7,8 @@ export const useRegisterDebtPaymentMutation = () => {
 
     return useMutation({
         mutationFn: (payload) => debtService.registerPayment(payload),
-        onSuccess: (_, { debtId }) => {
+        onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: debtsKeys.all });
-            queryClient.invalidateQueries({ queryKey: debtsKeys.detail(debtId) });
             queryClient.invalidateQueries({ queryKey: ["expenses"] });
         },
     });

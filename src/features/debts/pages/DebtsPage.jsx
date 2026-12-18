@@ -4,12 +4,13 @@ import { PageHeader } from "@/shared/components/PageHeader";
 import { Button } from "@/shared/components/Button";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { SectionLoader } from "@/shared/components/SectionLoader";
-import { IconArrowDownLeft, IconArrowUpRight, IconBuilding, IconCalendarEvent, IconCash, IconEdit, IconEye, IconPlus, IconTrash, IconUser } from "@tabler/icons-react";
+import { IconArrowDownLeft, IconArrowUpRight, IconBuilding, IconCalendarEvent, IconCash, IconEdit, IconEye, IconHistory, IconPlus, IconTrash, IconUser } from "@tabler/icons-react";
 import { useDebtsDashboard } from "../hooks/useDebtsDashboard";
 import { DEBT_DIRECTION_META, DEBT_DIRECTIONS, DEBT_STATUS_META } from "../constants/debtConstants";
 import { DebtFormModal } from "../components/DebtFormModal";
 import { DebtPaymentModal } from "../components/DebtPaymentModal";
 import { DebtDetailModal } from "../components/DebtDetailModal";
+import { DebtHistoryModal } from "../components/DebtHistoryModal";
 
 const formatCurrency = (val, currency = "CLP") =>
     new Intl.NumberFormat("es-CL", {
@@ -27,6 +28,7 @@ export const DebtsPage = () => {
     const [paymentModal, setPaymentModal] = useState({ open: false, debt: null, installment: null });
     const [detailDebtId, setDetailDebtId] = useState(null);
     const [debtIdToDelete, setDebtIdToDelete] = useState(null);
+    const [historyDebt, setHistoryDebt] = useState(null);
 
     const activeCurrency = selectedCompany?.currency || "CLP";
 
@@ -248,6 +250,10 @@ export const DebtsPage = () => {
                                                                         <IconEye size={15} />
                                                                     </button>
 
+                                                                    <button type="button" className="btn btn-sm btn-outline-azure" title="Ver historial y evolución" onClick={() => setHistoryDebt(debt)}>
+                                                                        <IconHistory size={15} />
+                                                                    </button>
+
                                                                     {canRegisterPay && (
                                                                         <button
                                                                             type="button"
@@ -361,6 +367,8 @@ export const DebtsPage = () => {
                     setPaymentModal({ open: true, debt, installment: inst });
                 }}
             />
+
+            <DebtHistoryModal isOpen={Boolean(historyDebt)} onClose={() => setHistoryDebt(null)} debt={historyDebt} />
 
             <ConfirmDialog isOpen={Boolean(debtIdToDelete)} title="Eliminar compromiso" message="¿Estás seguro de que deseas eliminar este registro? Esta acción lo enviará a la papelera." variant="danger" confirmLabel="Eliminar" loading={isDeleting} onConfirm={handleConfirmDelete} onCancel={() => setDebtIdToDelete(null)} />
         </div>

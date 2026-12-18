@@ -64,6 +64,7 @@ export const debtAdapter = {
         payment_mode: formData.paymentMode || "installments",
         amount: parseFloat(formData.amount) || 0,
         taxes: parseFloat(formData.taxes) || 0,
+        ...(formData.total !== "" && formData.total !== null && formData.total !== undefined ? { total: parseFloat(formData.total) } : {}),
         interest_rate: formData.interestRate !== "" && formData.interestRate !== null ? parseFloat(formData.interestRate) : null,
         bank_fees: parseFloat(formData.bankFees) || 0,
         installment_fixed: Boolean(formData.installmentFixed ?? true),
