@@ -1,6 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 
 export const PublicNavbar = () => {
+    const { user } = useAuth();
     const location = useLocation();
     const isActive = (path) => (location.pathname === path ? "active" : "");
 
@@ -15,9 +17,15 @@ export const PublicNavbar = () => {
 
                 <div className="navbar-nav flex-row order-md-last">
                     <div className="nav-item">
-                        <Link to="/login" className="btn btn-primary">
-                            Iniciar Sesión
-                        </Link>
+                        {user ? (
+                            <Link to="/dashboard" className="btn btn-primary">
+                                Ir al Panel
+                            </Link>
+                        ) : (
+                            <Link to="/login" className="btn btn-primary">
+                                Iniciar Sesión
+                            </Link>
+                        )}
                     </div>
                 </div>
 

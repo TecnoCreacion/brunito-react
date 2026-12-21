@@ -59,7 +59,7 @@ export const DashboardPage = () => {
                 <DashboardGreeting userName={user?.name} />
 
                 {/* En escritorio los botones van alineados a la derecha del saludo */}
-                <div className="d-none d-md-block">
+                <div className="d-none d-md-block" data-tour="dashboard-quick-actions">
                     <DashboardQuickActions onOpenNewEvent={handleOpenNewEvent} onOpenNewFixedTask={() => setIsFixedTaskModalOpen(true)} />
                 </div>
             </div>
@@ -97,16 +97,18 @@ export const DashboardPage = () => {
                     />
                 </div>
 
-                <WeeklySummaryCards stats={stats} />
+                <div data-tour="dashboard-summary-cards">
+                    <WeeklySummaryCards stats={stats} />
+                </div>
             </div>
 
             {/* Widgets principales: Agenda de Hoy y Cuadernos Recientes */}
             <div className="row g-4">
-                <div className="col-12 col-lg-8">
+                <div className="col-12 col-lg-8" data-tour="dashboard-today-agenda">
                     <TodayAgendaWidget todayEvents={todayEvents} upcomingEvents={upcomingEvents} onSelectEvent={handleEditEvent} />
                 </div>
 
-                <div className="col-12 col-lg-4">
+                <div className="col-12 col-lg-4" data-tour="dashboard-recent-notebooks">
                     <RecentNotebooksWidget notebooks={recentNotebooks} />
                 </div>
             </div>

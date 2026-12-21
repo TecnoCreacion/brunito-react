@@ -1,5 +1,7 @@
 import { Outlet } from "react-router-dom";
 import { PublicNavbar } from "./PublicNavbar";
+import { Footer } from "@/shared/components/Footer";
+import "@/assets/styles/utilities.css";
 
 export const PublicLayout = () => {
     return (
@@ -8,12 +10,12 @@ export const PublicLayout = () => {
 
             <div className="page-wrapper">
                 <div className="page-body">
-                    <div className="container-xl">
-                        {/* Aquí se renderizará la página de inicio */}
-                        <Outlet />
-                    </div>
+                    {/* Aquí se renderizará la página de inicio */}
+                    <Outlet />
                 </div>
             </div>
+
+            <Footer variant="public" />
         </div>
     );
 };

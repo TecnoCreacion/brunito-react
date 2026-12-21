@@ -1,9 +1,9 @@
 import { AppLayout } from "@/layouts/AppLayout/AppLayout";
 import { PublicLayout } from "@/layouts/PublicLayout/PublicLayout";
 import { AuthLayout } from "@/layouts/AuthLayout/AuthLayout";
-import { HomePage } from "@/features/landing/pages/HomePage";
 import { PrivateRoute } from "./guards/PrivateRoute";
 import { PublicRoute } from "./guards/PublicRoute";
+import { landingRoutes } from "@/features/landing";
 import { authRoutes } from "@/features/auth";
 import { usersRoutes } from "@/features/users";
 import { dashboardRoutes } from "@/features/dashboard";
@@ -17,7 +17,7 @@ import { employeesRoutes } from "@/features/employees";
 import { payrollsRoutes } from "@/features/payrolls";
 import { debtsRoutes } from "@/features/debts";
 import { familiesRoutes } from "@/features/families";
-import { ServerErrorPage, errorRoutes } from "@/features/errors";
+import { errorRoutes } from "@/features/errors";
 
 export const routeConfig = [
     {
@@ -58,7 +58,7 @@ export const routeConfig = [
     {
         // 3. Páginas públicas generales (Landing page si aplica)
         element: <PublicLayout />,
-        children: [{ path: "/", element: <HomePage /> }],
+        children: landingRoutes,
     },
     // 4. Pantallas de error HTTP (403, 404, 500, /en-construccion y comodín *)
     ...errorRoutes,

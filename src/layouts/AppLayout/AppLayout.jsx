@@ -1,6 +1,8 @@
 import { Outlet } from "react-router-dom";
 import { AppNavbar } from "./AppNavbar";
+import { Footer } from "@/shared/components/Footer";
 import { useNotifications, PendingInvitationsBanner } from "@/features/notifications";
+import { TutorialOverlay } from "@/features/tutorials";
 import "@/assets/styles/utilities.css";
 
 export const AppLayout = () => {
@@ -24,6 +26,9 @@ export const AppLayout = () => {
                     <Outlet />
                 </div>
             </div>
+
+            <Footer variant="app" />
+            <TutorialOverlay />
         </div>
     );
 };

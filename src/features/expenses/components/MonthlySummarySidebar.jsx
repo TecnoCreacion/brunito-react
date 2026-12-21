@@ -34,13 +34,13 @@ export const MonthlySummarySidebar = ({ summary, isLoading = false, contextLabel
                 <div className="card-header d-flex align-items-center justify-content-between">
                     <div className="d-flex align-items-center gap-2">
                         <IconScale size={20} className="text-primary" />
-                        <h3 className="card-title mb-0">Rendimiento ({contextLabel})</h3>
+                        <h3 className="card-title mb-0">Rendimiento</h3>
                     </div>
                     <span className={`badge ${isPositive ? "bg-success-lt text-success" : "bg-danger-lt text-danger"}`}>{marginRate > 0 ? `+${marginRate}%` : `${marginRate}%`}</span>
                 </div>
 
                 <div className="card-body">
-                    <div className="text-muted small text-uppercase fw-bold mb-1">Balance Neto del Mes</div>
+                    <div className="text-muted small text-uppercase fw-bold mb-1">Balance Neto {contextLabel}</div>
                     <div className={`h2 fw-bold mb-3 ${isPositive ? "text-success" : "text-danger"}`}>{formatCurrency(netBalance)}</div>
 
                     <div className="row g-2">
