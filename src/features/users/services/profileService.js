@@ -1,10 +1,9 @@
 import { profileApi } from "../api/profileApi";
-import { adaptProfileFromApi } from "../adapters/profileAdapter";
+import { adaptProfileFromApi, adaptPersonalProfileToApi } from "../adapters/profileAdapter";
 
 export const profileService = {
     async getProfile() {
         const { data } = await profileApi.getProfile();
-
         return adaptProfileFromApi(data.data);
     },
 
@@ -13,7 +12,12 @@ export const profileService = {
             name: formData.name,
             email: formData.email,
         });
+        return adaptProfileFromApi(data.data);
+    },
 
+    async updatePersonalProfile(formData) {
+        const payload = adaptPersonalProfileToApi(formData);
+        const { data } = await profileApi.updatePersonalProfile(payload);
         return adaptProfileFromApi(data.data);
     },
 
@@ -23,7 +27,6 @@ export const profileService = {
             password: formData.password,
             password_confirmation: formData.passwordConfirmation,
         });
-
         return data;
     },
 };

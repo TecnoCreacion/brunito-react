@@ -17,6 +17,7 @@ export const createNotificationModel = (raw = {}) => ({
     // Común
     invitedByName: raw.invitedByName ?? "",
     actionUrl: raw.actionUrl ?? null,
+    actionLabel: raw.actionLabel ?? null,
     isRead: Boolean(raw.isRead ?? false),
     readAt: raw.readAt ?? null,
     createdAt: raw.createdAt ?? null,

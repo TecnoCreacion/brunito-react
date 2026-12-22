@@ -75,6 +75,8 @@ export const AppNavbar = ({ notificationsState = {} }) => {
         );
     };
 
+    const canSendNotifications = [1, 2].includes(Number(user?.profile_id ?? user?.profile?.id)) || (Array.isArray(user?.companies) && user.companies.length > 0);
+
     return (
         <div className="sticky-top w-100">
             {/* CABECERA SUPERIOR: Identidad y Menú de Usuario */}
@@ -145,12 +147,14 @@ export const AppNavbar = ({ notificationsState = {} }) => {
                                             </button>
 
                                             <div className="dropdown-menu">
-                                                {item.children.map((child) => (
-                                                    <Link key={child.to} className={`dropdown-item d-flex justify-content-between align-items-center ${isPathActive(child.to) ? "active" : ""} ${!child.isReady ? "text-muted" : ""}`} to={child.to} onClick={closeAllMenus}>
-                                                        <span>{child.label}</span>
-                                                        {renderBadge(child)}
-                                                    </Link>
-                                                ))}
+                                                {item.children
+                                                    .filter((child) => !child.requiresCompanyOrAdmin || canSendNotifications)
+                                                    .map((child) => (
+                                                        <Link key={child.to} className={`dropdown-item d-flex justify-content-between align-items-center ${isPathActive(child.to) ? "active" : ""} ${!child.isReady ? "text-muted" : ""}`} to={child.to} onClick={closeAllMenus}>
+                                                            <span>{child.label}</span>
+                                                            {renderBadge(child)}
+                                                        </Link>
+                                                    ))}
                                             </div>
                                         </li>
                                     ) : (

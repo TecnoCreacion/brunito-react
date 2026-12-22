@@ -1,5 +1,6 @@
 import moment from "moment";
-import { IconBell, IconChecks, IconCheck, IconX } from "@tabler/icons-react";
+import { useNavigate } from "react-router-dom";
+import { IconBell, IconChecks, IconCheck, IconX, IconArrowRight, IconUserEdit } from "@tabler/icons-react";
 
 const INVITATION_CATEGORY_META = {
     company_invitation: {
@@ -21,6 +22,8 @@ const INVITATION_CATEGORY_META = {
 };
 
 export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAsRead, onMarkAllAsRead, isMarkingAll = false, onRespondInvitation, onAcceptInvitation, onRejectInvitation, respondingTargetKey = null, isResponding = false, respondingCompanyId = null }) => {
+    const navigate = useNavigate();
+
     const handleDecision = (e, item, decision) => {
         e.stopPropagation();
 
@@ -36,6 +39,25 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
             } else {
                 onRejectInvitation?.(item.companyId);
             }
+        }
+    };
+
+    const handleNavigateAction = (e, item, fallbackUrl = null) => {
+        e.stopPropagation();
+
+        const targetUrl = item.actionUrl || fallbackUrl;
+        if (!targetUrl) return;
+
+        // Si es una notificación informativa / admin no leída, la marcamos como leída al redirigir
+        if (!item.isRead && item.category !== "complete_profile") {
+            onMarkAsRead?.(item.id);
+        }
+
+        // Soporta tanto rutas internas (/profile, /expenses) como enlaces externos (https://...)
+        if (/^https?:\/\//i.test(targetUrl)) {
+            window.open(targetUrl, "_blank", "noopener,noreferrer");
+        } else {
+            navigate(targetUrl);
         }
     };
 
@@ -79,6 +101,10 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
                                 const categoryMeta = INVITATION_CATEGORY_META[item.category] || null;
                                 const isActionableCategory = Boolean(categoryMeta);
                                 const isPendingInvite = isActionableCategory && item.status === "pending";
+                                const isCompleteProfilePending = item.category === "complete_profile" && item.status === "pending";
+
+                                // Notificación genérica / manual de administrador con botón de redirección
+                                const hasGenericAction = !isActionableCategory && item.category !== "complete_profile" && Boolean(item.actionUrl);
 
                                 const targetKey = categoryMeta?.getTargetKey(item) ?? null;
                                 const isCurrentLoading = isResponding && ((respondingTargetKey && respondingTargetKey === targetKey) || (item.category === "company_invitation" && Number(respondingCompanyId) === Number(item.companyId)));
@@ -88,11 +114,13 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
                                         key={item.id}
                                         className={`list-group-item ${!item.isRead ? categoryMeta?.unreadBgClass || "bg-primary-lt" : ""}`}
                                         onClick={() => {
-                                            if (!item.isRead && !isPendingInvite) {
+                                            if (!item.isRead && !isPendingInvite && !isCompleteProfilePending) {
                                                 onMarkAsRead?.(item.id);
                                             }
                                         }}
-                                        style={{ cursor: !item.isRead && !isPendingInvite ? "pointer" : "default" }}
+                                        style={{
+                                            cursor: !item.isRead && !isPendingInvite && !isCompleteProfilePending ? "pointer" : "default",
+                                        }}
                                     >
                                         <div className="d-flex justify-content-between align-items-start gap-2">
                                             <div className="fw-semibold text-dark small">{item.title}</div>
@@ -101,6 +129,7 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
 
                                         <div className="text-muted small mt-1">{item.message}</div>
 
+                                        {/* 1. Invitaciones de empresa / familia */}
                                         {isPendingInvite && (
                                             <div className="d-flex align-items-center gap-2 mt-2">
                                                 <button type="button" className={`btn btn-xs ${categoryMeta.acceptBtnClass} d-inline-flex align-items-center gap-1`} disabled={isCurrentLoading} onClick={(e) => handleDecision(e, item, "accept")}>
@@ -117,6 +146,26 @@ export const NotificationBellDropdown = ({ items = [], unreadCount = 0, onMarkAs
                                         {isActionableCategory && item.status && item.status !== "pending" && (
                                             <div className="mt-1">
                                                 <span className={`badge ${item.status === "accepted" ? "bg-success-lt text-success" : "bg-secondary-lt text-secondary"}`}>{item.status === "accepted" ? categoryMeta.acceptedLabel : "Rechazada"}</span>
+                                            </div>
+                                        )}
+
+                                        {/* 2. Completar datos personales */}
+                                        {isCompleteProfilePending && (
+                                            <div className="mt-2">
+                                                <button type="button" className="btn btn-xs btn-primary d-inline-flex align-items-center gap-1" onClick={(e) => handleNavigateAction(e, item, "/profile#personal-details")}>
+                                                    <IconUserEdit size={13} />
+                                                    <span>{item.actionLabel || "Completar datos"}</span>
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {/* 3. Notificación genérica / manual de administrador con redirección */}
+                                        {hasGenericAction && (
+                                            <div className="mt-2">
+                                                <button type="button" className="btn btn-xs btn-outline-primary d-inline-flex align-items-center gap-1" onClick={(e) => handleNavigateAction(e, item)}>
+                                                    <span>{item.actionLabel || "Ver detalle"}</span>
+                                                    <IconArrowRight size={13} />
+                                                </button>
                                             </div>
                                         )}
 

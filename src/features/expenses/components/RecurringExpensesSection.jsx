@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { IconCash, IconEdit, IconHistory, IconPlus, IconRepeat, IconTrash } from "@tabler/icons-react";
 import { Button } from "@/shared/components/Button";
+import { ActionDropdown } from "@/shared/components/ActionDropdown";
 import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { SectionLoader } from "@/shared/components/SectionLoader";
 import { useRecurringExpensesQuery } from "../queries/useRecurringExpensesQuery";
@@ -109,20 +110,40 @@ export const RecurringExpensesSection = ({ selectedCompanyId = null, companies =
                                         </td>
                                         <td className="text-end fw-medium">{item.estimatedAmount !== null ? formatCurrency(item.estimatedAmount, item.currency) : "Variable"}</td>
                                         <td className="text-end">
-                                            <div className="btn-list flex-nowrap justify-content-end">
-                                                <button type="button" className="btn btn-sm btn-outline-success" title="Registrar pago" onClick={() => setPayTarget(item)}>
-                                                    <IconCash size={15} />
-                                                </button>
-                                                <button type="button" className="btn btn-sm btn-outline-azure" title="Ver variación de precios" onClick={() => setHistoryTarget(item)}>
-                                                    <IconHistory size={15} />
-                                                </button>
-                                                <button type="button" className="btn btn-sm btn-outline-primary" title="Editar servicio" onClick={() => setFormModal({ open: true, data: item })}>
-                                                    <IconEdit size={15} />
-                                                </button>
-                                                <button type="button" className="btn btn-sm btn-outline-danger" title="Eliminar servicio" onClick={() => setDeleteId(item.id)}>
-                                                    <IconTrash size={15} />
-                                                </button>
-                                            </div>
+                                            <ActionDropdown
+                                                triggerTitle={`Acciones para ${item.title}`}
+                                                actions={[
+                                                    {
+                                                        key: "pay",
+                                                        label: "Registrar pago",
+                                                        icon: IconCash,
+                                                        variant: "success",
+                                                        onClick: () => setPayTarget(item),
+                                                    },
+                                                    {
+                                                        key: "history",
+                                                        label: "Variación de precios",
+                                                        icon: IconHistory,
+                                                        variant: "azure",
+                                                        onClick: () => setHistoryTarget(item),
+                                                    },
+                                                    {
+                                                        key: "edit",
+                                                        label: "Editar servicio",
+                                                        icon: IconEdit,
+                                                        variant: "primary",
+                                                        onClick: () => setFormModal({ open: true, data: item }),
+                                                    },
+                                                    { divider: true },
+                                                    {
+                                                        key: "delete",
+                                                        label: "Eliminar servicio",
+                                                        icon: IconTrash,
+                                                        variant: "danger",
+                                                        onClick: () => setDeleteId(item.id),
+                                                    },
+                                                ]}
+                                            />
                                         </td>
                                     </tr>
                                 );

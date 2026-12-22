@@ -56,6 +56,7 @@ export const APP_MENU = [
         children: [
             { label: "Empresas", to: "/companies", isReady: true },
             { label: "Tiendas y Sucursales", to: "/stores", isReady: true },
+            { label: "Notificaciones", to: "/notifications", isReady: true, requiresCompanyOrAdmin: true },
             { label: "Usuarios", to: "/users", isReady: false },
             { label: "Roles y Perfiles", to: "/roles", isReady: false },
         ],

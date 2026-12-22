@@ -21,6 +21,7 @@ export const notificationAdapter = {
             relationshipLabel: payload.relationship_label ?? "",
             invitedByName: payload.invited_by_name ?? "",
             actionUrl: payload.action_url ?? null,
+            actionLabel: payload.action_label ?? null,
             isRead: Boolean(raw.read_at),
             readAt: raw.read_at ?? null,
             createdAt: raw.created_at ?? null,
