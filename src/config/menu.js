@@ -27,7 +27,7 @@ export const APP_MENU = [
         id: "finance",
         label: "Finanzas",
         children: [
-            { label: "Control de Gastos", to: "/expenses", isReady: true },
+            { label: "Control de Gastos", to: "/expenses", isReady: true, badge: "Beta", badgeVariant: "azure" },
             { label: "Deudas y Cuotas", to: "/debts", isReady: true, badge: "Beta", badgeVariant: "azure" },
             { label: "Cuentas y Tarjetas", to: "/accounts", isReady: false },
             { label: "Bancos", to: "/banks", isReady: false },
@@ -59,6 +59,14 @@ export const APP_MENU = [
             { label: "Notificaciones", to: "/notifications", isReady: true, requiresCompanyOrAdmin: true },
             { label: "Usuarios", to: "/users", isReady: false },
             { label: "Roles y Perfiles", to: "/roles", isReady: false },
+        ],
+    },
+    {
+        id: "operations",
+        label: "Operaciones",
+        children: [
+            { label: "Servicios y Trabajos", to: "/services", isReady: true, badge: "Nuevo", badgeVariant: "teal" },
+            { label: "Clientes", to: "/clients", isReady: true },
         ],
     },
 ];
