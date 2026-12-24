@@ -44,7 +44,7 @@ export const ClientsPage = () => {
     if (loadingCompanies) return <SectionLoader />;
 
     return (
-        <div className="container-xl">
+        <div className="container-fluid">
             <div className="page-header d-print-none mb-4">
                 <div className="row align-items-center g-2">
                     <div className="col">

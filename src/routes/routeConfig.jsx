@@ -19,6 +19,8 @@ import { debtsRoutes } from "@/features/debts";
 import { familiesRoutes } from "@/features/families";
 import { errorRoutes } from "@/features/errors";
 import { notificationsRoutes } from "@/features/notifications";
+import { clientsRoutes } from "@/features/clients";
+import { servicesRoutes } from "@/features/services";
 
 export const routeConfig = [
     {
@@ -41,6 +43,8 @@ export const routeConfig = [
                     ...debtsRoutes, // Gestor del modulo deudas
                     ...familiesRoutes, // Gestor del modulo familias
                     ...notificationsRoutes, // Gestor de notificaciones
+                    ...clientsRoutes,
+                    ...servicesRoutes,
                 ],
             },
         ],

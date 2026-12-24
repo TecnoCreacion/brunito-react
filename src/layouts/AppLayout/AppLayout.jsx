@@ -9,7 +9,7 @@ export const AppLayout = () => {
     const notificationsState = useNotifications();
 
     return (
-        <div className="page">
+        <div className="page d-flex flex-column min-vh-100">
             <AppNavbar notificationsState={notificationsState} />
 
             {/* <Sidebar /> Aquí irá el menú lateral dinámico en el futuro */}
@@ -21,7 +21,7 @@ export const AppLayout = () => {
                     respondingTargetKey={notificationsState.respondingTargetKey}
                 />
 
-                <div className="page-body">
+                <div className="page-body flex-grow-1 mt-3">
                     {/* Aquí se renderizarán los módulos del ERP (Usuarios, Empresas, etc.) */}
                     <Outlet />
                 </div>
